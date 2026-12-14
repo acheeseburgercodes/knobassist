@@ -1,4 +1,4 @@
-namespace KnobMapper;
+namespace KnobAssist;
 
 internal static class Program
 {
@@ -21,10 +21,10 @@ internal static class Program
         if (Arg(args, "--size") is { } sz && sz.Split('x') is [var ws, var hs] && int.TryParse(ws, out int sw) && int.TryParse(hs, out int shh))
             MainForm.ShotSize = new Size(sw, shh);
 
-        using var single = new Mutex(true, shot == null ? @"Local\KnobMapper.SingleInstance" : @"Local\KnobMapper.Shot", out bool first);
+        using var single = new Mutex(true, shot == null ? @"Local\KnobAssist.SingleInstance" : @"Local\KnobAssist.Shot", out bool first);
         if (!first)
         {
-            MessageBox.Show("Knob Mapper is already running. Look for its icon in the system tray.", "Knob Mapper");
+            MessageBox.Show("KnobAssist is already running. Look for its icon in the system tray.", "KnobAssist");
             return 0;
         }
 
@@ -44,7 +44,7 @@ internal static class Program
                     {
                         new MacroStep { Kind = StepKind.Keys, Value = "ctrl+t" },
                         new MacroStep { Kind = StepKind.Delay, Ms = 300 },
-                        new MacroStep { Kind = StepKind.Text, Value = "knob mapper" },
+                        new MacroStep { Kind = StepKind.Text, Value = "knobassist" },
                         new MacroStep { Kind = StepKind.Keys, Value = "enter" },
                     }
                 });
@@ -63,7 +63,7 @@ internal static class Program
         using var engine = _engine = new Engine(cfg, host);
         if (shot == null && !engine.Start())
         {
-            MessageBox.Show("Could not install the keyboard hook.", "Knob Mapper", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            MessageBox.Show("Could not install the keyboard hook.", "KnobAssist", MessageBoxButtons.OK, MessageBoxIcon.Error);
             return 1;
         }
 
@@ -76,6 +76,7 @@ internal static class Program
             return 0;
         }
 
+        MainForm.MigrateAutoStart();
         var osd = new Osd();
         engine.Hud += (title, level) =>
         {

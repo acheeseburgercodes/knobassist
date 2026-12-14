@@ -1,8 +1,8 @@
-using static KnobMapper.ActionType;
+using static KnobAssist.ActionType;
 
-namespace KnobMapper;
+namespace KnobAssist;
 
-/// <summary>`KnobMapper.exe --selftest`: exercises the hook pipeline with harmless F13-F15 keys.</summary>
+/// <summary>`KnobAssist.exe --selftest`: exercises the hook pipeline with harmless F13-F15 keys.</summary>
 internal static class SelfTest
 {
     static readonly List<string> Log = new();

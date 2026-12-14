@@ -1,6 +1,6 @@
 using System.Drawing.Drawing2D;
 
-namespace KnobMapper;
+namespace KnobAssist;
 
 public sealed class TrayIcon : IDisposable
 {
@@ -19,7 +19,7 @@ public sealed class TrayIcon : IDisposable
         menu.Items.Add("Settings…", null, (_, _) => _show());
         _modes = new ToolStripMenuItem("Mode");
         menu.Items.Add(_modes);
-        _pause = new ToolStripMenuItem("Pause Knob Mapper", null, (_, _) =>
+        _pause = new ToolStripMenuItem("Pause KnobAssist", null, (_, _) =>
         {
             _engine.Config.Paused = !_engine.Config.Paused;
             _engine.Config.Save();
@@ -27,7 +27,7 @@ public sealed class TrayIcon : IDisposable
         });
         menu.Items.Add(_pause);
         menu.Items.Add(new ToolStripSeparator());
-        menu.Items.Add("Quit Knob Mapper", null, (_, _) => Application.Exit());
+        menu.Items.Add("Quit KnobAssist", null, (_, _) => Application.Exit());
         menu.Opening += (_, _) => BuildModes();
 
         _icon = new NotifyIcon { Icon = Make(), ContextMenuStrip = menu, Visible = true };
@@ -53,7 +53,7 @@ public sealed class TrayIcon : IDisposable
         var cfg = _engine.Config;
         _pause.Checked = cfg.Paused;
         var mode = cfg.Modes[Math.Clamp(cfg.ActiveMode, 0, cfg.Modes.Count - 1)].Name;
-        var tip = cfg.Paused ? "Knob Mapper (paused)" : "Knob Mapper · " + mode;
+        var tip = cfg.Paused ? "KnobAssist (paused)" : "KnobAssist · " + mode;
         _icon.Text = tip.Length > 63 ? tip[..63] : tip;
     }
 

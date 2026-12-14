@@ -1,7 +1,7 @@
 using System.Management;
-using static KnobMapper.Native;
+using static KnobAssist.Native;
 
-namespace KnobMapper;
+namespace KnobAssist;
 
 /// <summary>
 /// Brightness for the built-in laptop panel (WMI) and external monitors (DDC/CI).

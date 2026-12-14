@@ -6,9 +6,9 @@
     <UseWindowsForms>true</UseWindowsForms>
     <Nullable>disable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
-    <AssemblyName>KnobMapper</AssemblyName>
-    <RootNamespace>KnobMapper</RootNamespace>
-    <Version>1.0.0</Version>
+    <AssemblyName>KnobAssist</AssemblyName>
+    <RootNamespace>KnobAssist</RootNamespace>
+    <Version>1.0.1</Version>
     <Product>KnobAssist</Product>
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
     <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>

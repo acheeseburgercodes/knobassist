@@ -26,7 +26,7 @@ The AK820 MAX knob sends Volume Up, Volume Down and Mute. KnobAssist catches tho
 ![Send-keys preview](docs/preview-keys-light.png)
 ![Macro editor](docs/macro-dark.png)
 
-Settings are saved to `%APPDATA%\KnobMapper\config.json`.
+Settings are saved to `%APPDATA%\KnobAssist\config.json`. Settings from earlier builds named Knob Mapper (`%APPDATA%\KnobMapper`) are copied over on first launch.
 
 ## Build
 
@@ -41,7 +41,7 @@ dotnet publish -c Release -r win-x64 --self-contained true -p:PublishSingleFile=
 ## Self-test
 
 ```powershell
-KnobMapper.exe --selftest   # writes selftest.log next to the exe; exit code 0 = all passed
+KnobAssist.exe --selftest   # writes selftest.log next to the exe; exit code 0 = all passed
 ```
 
 It drives the hook pipeline with harmless F13–F24 keys, so run it on an unlocked desktop (Windows blocks simulated input while the session is locked).

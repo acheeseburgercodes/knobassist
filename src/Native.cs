@@ -1,7 +1,7 @@
 using System.Runtime.InteropServices;
 using Microsoft.Win32.SafeHandles;
 
-namespace KnobMapper;
+namespace KnobAssist;
 
 internal static class Native
 {

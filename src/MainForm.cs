@@ -6,12 +6,12 @@ using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
 using Microsoft.Win32;
 
-namespace KnobMapper;
+namespace KnobAssist;
 
 /// <summary>Settings window: a WebView2 page (ui/*) talking to the engine over JSON messages.</summary>
 public sealed class MainForm : Form
 {
-    const string Origin = "https://knobmapper.ui/";
+    const string Origin = "https://knobassist.ui/";
     readonly Engine _engine;
     readonly WebView2 _web = new() { Dock = DockStyle.Fill };
     readonly string _shotPath;
@@ -28,7 +28,7 @@ public sealed class MainForm : Form
         _engine = engine;
         _shotPath = shotPath;
         AppTheme.Mode = engine.Config.Appearance ?? "System";
-        Text = "Knob Mapper";
+        Text = "KnobAssist";
         Icon = TrayIcon.Make();
         ClientSize = ShotSize ?? new Size(1000, 680);
         MinimumSize = new Size(720, 520);
@@ -89,7 +89,7 @@ public sealed class MainForm : Form
 
     async Task InitAsync()
     {
-        var data = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "KnobMapper", "WebView2");
+        var data = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "KnobAssist", "WebView2");
         var env = await CoreWebView2Environment.CreateAsync(null, data,
             new CoreWebView2EnvironmentOptions("--disable-features=msSmartScreenProtection"));
         await _web.EnsureCoreWebView2Async(env);
@@ -295,18 +295,34 @@ public sealed class MainForm : Form
     // ---------------- Start with Windows ----------------
     const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
 
+    /// <summary>
+    /// Carry "Open at sign-in" over from the old name: the old Run entry pointed at
+    /// KnobMapper.exe, which no longer exists after the rename.
+    /// </summary>
+    public static void MigrateAutoStart()
+    {
+        try
+        {
+            using var k = Registry.CurrentUser.OpenSubKey(RunKey, true);
+            if (k?.GetValue("KnobMapper") is not string) return;
+            k.DeleteValue("KnobMapper", false);
+            k.SetValue("KnobAssist", $"\"{Environment.ProcessPath}\" --tray");
+        }
+        catch { }
+    }
+
     static bool AutoStart
     {
         get
         {
             using var k = Registry.CurrentUser.OpenSubKey(RunKey);
-            return k?.GetValue("KnobMapper") is string;
+            return k?.GetValue("KnobAssist") is string;
         }
         set
         {
             using var k = Registry.CurrentUser.CreateSubKey(RunKey);
-            if (value) k.SetValue("KnobMapper", $"\"{Environment.ProcessPath}\" --tray");
-            else k.DeleteValue("KnobMapper", false);
+            if (value) k.SetValue("KnobAssist", $"\"{Environment.ProcessPath}\" --tray");
+            else k.DeleteValue("KnobAssist", false);
         }
     }
 }

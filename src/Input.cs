@@ -1,7 +1,7 @@
 using System.Runtime.InteropServices;
-using static KnobMapper.Native;
+using static KnobAssist.Native;
 
-namespace KnobMapper;
+namespace KnobAssist;
 
 /// <summary>Synthesises key and wheel input. Everything we send is tagged so our own hook ignores it.</summary>
 public static class Send
@@ -210,7 +210,7 @@ public sealed class KeyboardHook : IDisposable
 {
     /// <summary>(vk, isDown, isInjectedByOtherApp) -> true to swallow the key.</summary>
     public Func<int, bool, bool, bool> Handler;
-    /// <summary>Also report keys Knob Mapper itself sent (self-test only).</summary>
+    /// <summary>Also report keys KnobAssist itself sent (self-test only).</summary>
     public bool IncludeOwn;
     /// <summary>Scan code of the key currently being handled.</summary>
     public uint LastScan;

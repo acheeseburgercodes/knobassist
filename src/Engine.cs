@@ -1,7 +1,7 @@
 using System.Diagnostics;
-using static KnobMapper.ActionType;
+using static KnobAssist.ActionType;
 
-namespace KnobMapper;
+namespace KnobAssist;
 
 /// <summary>Turns knob key events into the configured actions. Lives on the UI thread.</summary>
 public sealed class Engine : IDisposable

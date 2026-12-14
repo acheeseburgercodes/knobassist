@@ -1,8 +1,8 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using static KnobMapper.ActionType;
+using static KnobAssist.ActionType;
 
-namespace KnobMapper;
+namespace KnobAssist;
 
 public enum ActionType
 {
@@ -99,7 +99,7 @@ public class AppConfig
     [JsonIgnore] public bool Transient;
 
     public static string Dir => Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "KnobMapper");
+        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "KnobAssist");
     public static string FilePath => Path.Combine(Dir, "config.json");
 
     static readonly JsonSerializerOptions Opts = new()
@@ -121,8 +121,26 @@ public class AppConfig
         }
     };
 
+    /// <summary>Settings folder used before the rename to KnobAssist.</summary>
+    static string OldDir => Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "KnobMapper");
+
+    /// <summary>One-time copy of settings saved by the app when it was called Knob Mapper.</summary>
+    static void MigrateOldSettings()
+    {
+        try
+        {
+            var old = Path.Combine(OldDir, "config.json");
+            if (File.Exists(FilePath) || !File.Exists(old)) return;
+            Directory.CreateDirectory(Dir);
+            File.Copy(old, FilePath);
+        }
+        catch { }
+    }
+
     public static AppConfig Load()
     {
+        MigrateOldSettings();
         try
         {
             if (File.Exists(FilePath))

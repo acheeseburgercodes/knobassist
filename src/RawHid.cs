@@ -1,9 +1,9 @@
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Text.RegularExpressions;
-using static KnobMapper.Native;
+using static KnobAssist.Native;
 
-namespace KnobMapper;
+namespace KnobAssist;
 
 /// <summary>
 /// Hidden window that receives WM_INPUT for keyboards and consumer-control devices,
@@ -19,7 +19,7 @@ public sealed class RawHid : NativeWindow, IDisposable
 
     public RawHid()
     {
-        CreateHandle(new CreateParams { Caption = "KnobMapperRawInput" });
+        CreateHandle(new CreateParams { Caption = "KnobAssistRawInput" });
         var devs = new[]
         {
             new RAWINPUTDEVICE { usUsagePage = 0x0C, usUsage = 0x01, dwFlags = 0x100, hwndTarget = Handle }, // consumer control

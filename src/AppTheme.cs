@@ -1,6 +1,6 @@
 using Microsoft.Win32;
 
-namespace KnobMapper;
+namespace KnobAssist;
 
 /// <summary>The user's appearance choice: "System", "Light" or "Dark".</summary>
 public static class AppTheme

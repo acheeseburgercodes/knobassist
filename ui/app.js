@@ -1,4 +1,4 @@
-// Knob Mapper settings page. The host (C#) owns the engine; this page edits a copy of
+// KnobAssist settings page. The host (C#) owns the engine; this page edits a copy of
 // the config and sends it back. Messages: see MainForm.cs.
 const $ = (id) => document.getElementById(id);
 const host = window.chrome && window.chrome.webview;

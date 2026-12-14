@@ -1,4 +1,4 @@
-$exe = 'C:\Users\LOQ\.kiro\crew\workspace\knobmapper\bin\Release\net10.0-windows\KnobMapper.exe'
+$exe = 'C:\Users\LOQ\.kiro\crew\workspace\knobmapper\bin\Release\net10.0-windows\KnobAssist.exe'
 $out = 'C:\Users\LOQ\.kiro\crew\workspace\knobmapper\shots'
 New-Item -ItemType Directory $out -Force | Out-Null
 Remove-Item "$out\*" -ErrorAction SilentlyContinue

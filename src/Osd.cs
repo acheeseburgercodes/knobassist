@@ -1,7 +1,7 @@
 using System.Drawing.Drawing2D;
 using Microsoft.Win32;
 
-namespace KnobMapper;
+namespace KnobAssist;
 
 /// <summary>
 /// Click-through HUD near the bottom of the screen.
