@@ -70,11 +70,15 @@ internal static class Program
             if (MainForm.StartPage?.StartsWith("lights-") == true)
             {
                 var l = cfg.Lighting;
-                l.Mode = MainForm.StartPage[7..] switch { "effect" => "Effect", "custom" => "Custom", "sound" => "Sound", _ => "Keep" };
+                var preset = MainForm.StartPage[7..];
+                bool bottom = preset.EndsWith("-bottom");
+                if (bottom) preset = preset[..^7];
+                l.Mode = preset switch { "effect" => "Effect", "custom" or "modekeys" => "Custom", "sound" => "Sound", "starry" => "Starry", _ => "Keep" };
+                if (preset == "modekeys") l.ModeColor = "Keys";
                 if (l.Mode == "Custom" && l.Keys.Count == 0)
                     foreach (var k in LedLayout.Keys)
                         l.Keys[k.Led] = k.Label is "W" or "A" or "S" or "D" or "Space" ? "#ff3b30" : k.Row == 0 ? "#0a84ff" : "#5e5ce6";
-                MainForm.StartPage = "lights";
+                MainForm.StartPage = bottom ? "lights-bottom" : "lights";
             }
             if (MainForm.StartPage is "combo" or "combo-top")
             {
@@ -105,7 +109,11 @@ internal static class Program
         }
 
         MainForm.MigrateAutoStart();
-        using var lights = Lights = new LightEngine(() => engine.Config);
+        using var lights = Lights = new LightEngine(() => engine.Config, () =>
+        {
+            var m = engine.CurrentMode();
+            return (m, engine.Config.Modes.IndexOf(m));
+        });
         engine.ConfigChanged += lights.Apply;
         var osd = new Osd();
         engine.Hud += (title, level) =>

@@ -102,6 +102,18 @@
       <h2 class="group-title" id="actions-title">Actions</h2>
       <div class="group" role="group" aria-labelledby="actions-title" id="slot-group"></div>
 
+      <h2 class="group-title" id="mode-light-title">Key colour</h2>
+      <div class="group" role="group" aria-labelledby="mode-light-title">
+        <div class="row">
+          <span class="row-label">Colour</span>
+          <div class="paint-tools">
+            <div class="swatches" id="mode-swatches" role="radiogroup" aria-label="Mode key colour"></div>
+            <label class="color-pick" title="Any colour"><input type="color" id="mode-color" aria-label="Pick any mode colour"></label>
+          </div>
+        </div>
+      </div>
+      <p class="footnote" id="mode-color-note"></p>
+
       <h2 class="group-title" id="auto-title">Automatic</h2>
       <div class="group" role="group" aria-labelledby="auto-title">
         <div class="row">
@@ -216,7 +228,24 @@
             </div>
           </div>
         </div>
-        <p class="footnote">The keyboard’s own effects. Their colours are limited to the keyboard’s seven presets and rainbow.</p>
+        <p class="footnote" id="fx-note">The keyboard’s own effects. Their colours are limited to the keyboard’s seven presets and rainbow.</p>
+      </div>
+
+      <!-- Starry dots in one colour (drawn by KnobAssist) -->
+      <div id="lp-starry" hidden>
+        <div class="group" role="group" aria-label="Starry dots settings">
+          <div class="row"><label class="row-label fixed" for="st-effect">Effect</label><select class="select" id="st-effect"></select></div>
+          <div class="row"><span class="row-label">Colour</span>
+            <div class="paint-tools">
+              <div class="swatches" id="st-swatches" role="radiogroup" aria-label="Star colour"></div>
+              <label class="color-pick" title="Any colour"><input type="color" id="st-color" value="#64d2ff" aria-label="Pick any star colour"></label>
+            </div>
+          </div>
+          <div class="row"><span class="row-label">Stars</span><div id="st-density"></div></div>
+          <div class="row"><span class="row-label">Twinkle speed</span><div id="st-speed"></div></div>
+          <div class="row"><span class="row-label">Background glow</span><div id="st-base"></div></div>
+        </div>
+        <p class="footnote">The keyboard’s built-in starry effect can’t be set to one colour, so KnobAssist draws this one itself. It runs while KnobAssist is running; if you quit, the keyboard goes back to its own lighting.</p>
       </div>
 
       <!-- Per key -->
@@ -271,6 +300,27 @@
           <div class="row"><span class="row-label">Glow when quiet</span><div id="snd-base"></div></div>
         </div>
         <p class="footnote" id="snd-note">Sound is analysed on this PC as it plays and is never recorded or saved.</p>
+      </div>
+
+      <!-- Knob mode colour -->
+      <div id="lp-modecolor">
+        <h2 class="group-title" id="mc-title">Knob mode colour</h2>
+        <div class="group" role="group" aria-labelledby="mc-title">
+          <div class="row"><span class="row-label">Show it on</span>
+            <div class="segmented" role="radiogroup" aria-label="Show the knob mode colour on" id="mc-where">
+              <span class="seg-thumb" aria-hidden="true"></span>
+              <button type="button" role="radio" data-value="Off">Off</button>
+              <button type="button" role="radio" data-value="Keys">Indicator keys</button>
+              <button type="button" role="radio" data-value="All">Whole keyboard</button>
+            </div>
+          </div>
+          <div class="row" id="mc-keys-row">
+            <span class="row-label"><span>Indicator keys</span><span class="row-sub" id="mc-keys-list"></span></span>
+            <button class="btn" id="mc-pick" type="button" aria-pressed="false">Choose Keys</button>
+          </div>
+          <div id="mc-modes"></div>
+        </div>
+        <p class="footnote" id="mc-note"></p>
       </div>
     </section>
 

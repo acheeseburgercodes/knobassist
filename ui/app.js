@@ -195,6 +195,22 @@ function renderMode() {
   if (document.activeElement !== apps) apps.value = m.apps || '';
   window.Dial.setMode(m.name);
   renderSlots();
+  renderModeKeyColor();
+}
+
+function renderModeKeyColor() {
+  const m = curMode(), i = K.page.index;
+  const cur = modeColorOf(i);
+  swatches('mode-swatches', PAINT.slice(0, 8).map((h) => [h, h]), cur, (hex) => { m.color = hex; save(); renderModeKeyColor(); }, 'Mode key colour');
+  const inp = $('mode-color');
+  inp.value = cur;
+  inp.oninput = () => { m.color = inp.value; save(); };
+  inp.onchange = () => renderModeKeyColor();
+  const l = K.config.lighting;
+  const where = l.modeColor === 'Keys' ? `on ${l.indicatorKeys.map(labelOf).join(' and ') || 'the indicator keys'}` : 'on the whole keyboard';
+  $('mode-color-note').textContent = l.modeColor === 'Off'
+    ? 'To show this colour on the keyboard, turn on Knob mode colour in Lights & Sound.'
+    : `Shown ${where} while this mode is in use.`;
 }
 
 function actionSelect(slotIndex, value) {

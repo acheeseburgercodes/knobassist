@@ -51,7 +51,30 @@ internal static class SelfTest
         for (int i = 0; i < 40; i++) r = sl.Process(new float[1024], 48000, 6, 0.05f);
         Check(r.lv < 0.02f && r.bands.Max() < 0.02f, "sound: silence fades to dark");
 
+        // Starry dots in one colour: every lit key is a shade of exactly that colour.
         var le = new LightEngine(() => new AppConfig { Lighting = new LightingConfig { Mode = "Keep" } });
+        byte[] star = null;
+        for (int i = 0; i < 60; i++) star = le.StarryFrame(new StarryConfig { Color = "#ff8000", Density = 5, Speed = 3 }, 0.05f);
+        var lit = LedLayout.Keys.Where(k => star[k.Led * 3] > 0).ToList();
+        bool oneHue = lit.All(k => star[k.Led * 3 + 2] == 0 && Math.Abs(star[k.Led * 3 + 1] - star[k.Led * 3] * 128 / 255) <= 1);
+        Check(lit.Count >= 3 && lit.Count < 82 && oneHue, $"starry: some keys twinkle, all in the one chosen colour ({lit.Count} lit)");
+
+        // Knob mode colour on the indicator keys (Del 43, Home 31).
+        var ind = new LightingConfig { Mode = "Custom", ModeColor = "Keys", Keys = { [43] = "#ffffff", [59] = "#00ff00" } };
+        var ob = LightEngine.CustomBuffer(ind);
+        LightEngine.Overlay(ob, ind, "#ff0000");
+        Check(ob[43 * 3] == 255 && ob[43 * 3 + 1] == 0 && ob[31 * 3] == 255 && ob[59 * 3 + 1] == 255,
+            "mode colour: Del and Home take the mode colour, other painted keys stay");
+        Check(LightEngine.StoredSignature(ind, "#ff0000") != LightEngine.StoredSignature(ind, "#00ff00"),
+            "mode colour: switching knob mode rewrites the per-key colours");
+        var fx = new LightingConfig { Mode = "Effect", ModeColor = "Keys" };
+        Check(LightEngine.StoredSignature(fx, "#ff0000") == LightEngine.StoredSignature(fx, "#00ff00"),
+            "mode colour: a built-in effect isn't rewritten on every mode switch");
+        var allFx = new LightingConfig { Mode = "Effect", ModeColor = "All" };
+        Check(LightEngine.StoredSignature(allFx, "#ff0000") != LightEngine.StoredSignature(allFx, "#00ff00"),
+            "mode colour: whole-keyboard colour follows the mode");
+        Check(LightEngine.StoredSignature(new LightingConfig { Mode = "Keep", ModeColor = "All" }, "#ff0000") == null,
+            "mode colour: \"Don't change\" never writes to the keyboard");
         var quiet = le.SoundFrame(new SoundConfig { Style = "Pulse", Color = "#ffffff", Base = 0 }, 0, new float[16], 0);
         var full = le.SoundFrame(new SoundConfig { Style = "Pulse", Color = "#ffffff", Base = 0 }, 1, new float[16], 0);
         Check(quiet.All(x => x == 0) && full[15 * 3] == 255, "sound frame: pulse is dark when quiet and full when loud");

@@ -7,7 +7,8 @@ $runs = @(
   @('macro', 'dark', ''), @('macro', 'light', '720x560'), @('knob', 'light', ''), @('general', 'dark', ''),
   @('mode', 'light', '720x560'),
   @('lights-custom', 'dark', ''), @('lights-custom', 'light', ''), @('lights-sound', 'dark', ''),
-  @('lights-effect', 'light', ''), @('lights-sound', 'light', '720x560')
+  @('lights-effect', 'light', ''), @('lights-sound', 'light', '720x560'),
+  @('lights-starry', 'dark', ''), @('lights-modekeys', 'light', ''), @('lights-modekeys-bottom', 'dark', '')
 )
 foreach ($r in $runs) {
   $name = "$($r[0])-$($r[1])" + $(if ($r[2]) { "-$($r[2])" } else { '' })

@@ -39,7 +39,7 @@ public enum Slot { TurnRight, TurnLeft, Press }
 
 public class LightingConfig
 {
-    /// <summary>"Keep" (don't touch the keyboard), "Effect", "Custom" or "Sound".</summary>
+    /// <summary>"Keep" (don't touch the keyboard), "Effect", "Starry", "Custom" or "Sound".</summary>
     public string Mode { get; set; } = "Keep";
     /// <summary>Built-in effect number (1..19).</summary>
     public int Effect { get; set; } = 5;
@@ -51,6 +51,31 @@ public class LightingConfig
     /// <summary>Per-key colours for Custom mode: LED index -> "#rrggbb".</summary>
     public Dictionary<int, string> Keys { get; set; } = new();
     public SoundConfig Sound { get; set; } = new();
+    public StarryConfig Starry { get; set; } = new();
+
+    /// <summary>Show the knob mode's colour: "Off", "Keys" (the indicator keys) or "All" (whole keyboard).</summary>
+    public string ModeColor { get; set; } = "Off";
+    /// <summary>LED indices of the indicator keys. Default: Del (43) and Home (31), next to the knob.</summary>
+    public List<int> IndicatorKeys { get; set; } = new() { 43, 31 };
+
+    /// <summary>Default mode colours, used when a mode has no colour of its own.</summary>
+    public static readonly string[] DefaultModeColors =
+        { "#0a84ff", "#34c759", "#ff9f0a", "#bf5af2", "#ff375f", "#64d2ff", "#ffd60a", "#ac8e68" };
+
+    public static string ColorOf(Mode m, int index) =>
+        !string.IsNullOrEmpty(m?.Color) ? m.Color : DefaultModeColors[Math.Max(0, index) % DefaultModeColors.Length];
+}
+
+/// <summary>Starry dots in one colour, drawn by KnobAssist (the built-in starry effect has no colour setting).</summary>
+public class StarryConfig
+{
+    public string Color { get; set; } = "#64d2ff";
+    /// <summary>How many stars, 1..5.</summary>
+    public int Density { get; set; } = 3;
+    /// <summary>How fast stars twinkle, 1..5.</summary>
+    public int Speed { get; set; } = 3;
+    /// <summary>Dim background on every key, 0..40 %.</summary>
+    public int Base { get; set; } = 0;
 }
 
 public class SoundConfig
@@ -88,6 +113,8 @@ public class Mode
     public KnobAction TurnRight { get; set; } = new();
     public KnobAction TurnLeft { get; set; } = new();
     public KnobAction Press { get; set; } = new();
+    /// <summary>Key colour for this mode ("#rrggbb"); empty = a default from the mode's position.</summary>
+    public string Color { get; set; } = "";
 
     public KnobAction Get(Slot s) => s switch
     {
@@ -184,6 +211,9 @@ public class AppConfig
                     c.Lighting ??= new();
                     c.Lighting.Keys ??= new();
                     c.Lighting.Sound ??= new();
+                    c.Lighting.Starry ??= new();
+                    c.Lighting.IndicatorKeys ??= new() { 43, 31 };
+                    c.Lighting.ModeColor ??= "Off";
                     return c;
                 }
             }

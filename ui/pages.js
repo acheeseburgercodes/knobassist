@@ -145,6 +145,9 @@ function applyConfig(msg) {
   l.mode = l.mode || 'Keep';
   l.keys = l.keys || {};
   l.sound = l.sound || { source: 'System', style: 'Spectrum', color: 'rainbow', sensitivity: 6, base: 8 };
+  l.starry = l.starry || { color: '#64d2ff', density: 3, speed: 3, base: 0 };
+  l.modeColor = l.modeColor || 'Off';
+  l.indicatorKeys = l.indicatorKeys || [43, 31];
   if (msg.device !== undefined) K.device = msg.device;
   if (msg.triggers) K.triggers = msg.triggers;
 }
@@ -169,8 +172,8 @@ host && host.addEventListener('message', (e) => {
       L.layout = msg.layout;
       applyConfig(msg);
       const h = decodeURIComponent(location.hash.slice(1));
-      go(h === 'knob' || h === 'general' || h === 'lights' ? { kind: h } : h === 'macro' && K.config.macros.length ? { kind: 'macro', index: 0 } : { kind: 'mode', index: K.config.activeMode }, { instant: true });
-      if (h === 'mode-bottom') $('content').scrollTop = 1e5; // used by the screenshot check
+      go(h === 'knob' || h === 'general' || h === 'lights' ? { kind: h } : h === 'lights-bottom' ? { kind: 'lights' } : h === 'macro' && K.config.macros.length ? { kind: 'macro', index: 0 } : { kind: 'mode', index: K.config.activeMode }, { instant: true });
+      if (h === 'mode-bottom' || h === 'lights-bottom') $('content').scrollTop = 1e5; // used by the screenshot check
       syncAppearance();
       K.ready = true;
       break;
