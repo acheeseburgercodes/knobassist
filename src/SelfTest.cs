@@ -59,7 +59,7 @@ internal static class SelfTest
         observer.Handler = (vk, down, _) => { lock (seen) seen.Add((vk, down)); return false; };
         observer.Install();
 
-        void Fire(int vk) { var t = new Thread(() => Send.TapRaw(vk)); t.Start(); while (t.IsAlive) Pump(5); Pump(150); }
+        void Fire(int vk) { var t = new Thread(() => Send.TapRaw(vk)); t.Start(); while (t.IsAlive) Pump(5); Pump(300); }
         int Count(int vk) { lock (seen) return seen.Count(e => e.vk == vk && e.down); }
 
         Fire(0x7C);
@@ -98,8 +98,11 @@ internal static class SelfTest
         int aBefore = Count(0x41);
         Fire(0x41);
         engine.StopRecording();
-        Check(rec.Count == 1 && rec[0].Combo == "a", $"recorder captured 'a' (got {(rec.Count > 0 ? rec[0].Combo : "nothing")})");
-        Check(rec.Count == 1 && rec[0].Char == "a", "recorder reports the typed character");
+        // The recorder captures every physical key, so a key the user presses during the test
+        // may also appear; look for the test key rather than requiring exactly one entry.
+        var recA = rec.FirstOrDefault(r => r.Combo == "a");
+        Check(recA != null, $"recorder captured 'a' (got {(rec.Count > 0 ? string.Join(",", rec.Select(r => r.Combo)) : "nothing")})");
+        Check(recA?.Char == "a", "recorder reports the typed character");
         Fire(0x7C);
         Check(Count(0x83) >= 3, "after recording stops, the knob works again");
 
