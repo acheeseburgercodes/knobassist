@@ -1,0 +1,11 @@
+# Build output
+bin/
+obj/
+dist/
+publish/
+*.user
+.vs/
+
+# Local screenshot runs (curated ones live in docs/)
+shots/
+*.log

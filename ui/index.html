@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="color-scheme" content="light dark">
+<title>Knob Mapper</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="app">
+  <nav class="sidebar" id="sidebar" aria-label="Sections">
+    <div class="side-highlight" id="side-highlight" aria-hidden="true"></div>
+    <div class="side-head">
+      <span class="status" id="status" role="status"><span class="dot" aria-hidden="true"></span><span id="status-text">Listening</span></span>
+      <button class="icon-btn theme-toggle" id="theme-toggle" type="button" aria-label="Switch to dark appearance" title="Switch to dark appearance">
+        <svg class="i-moon" viewBox="0 0 16 16" aria-hidden="true"><path d="M13 9.6A5.5 5.5 0 016.4 3a5.5 5.5 0 106.6 6.6z"/></svg>
+        <svg class="i-sun" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="2.8"/><path d="M8 1.8v1.3M8 12.9v1.3M1.8 8h1.3M12.9 8h1.3M3.6 3.6l.9.9M11.5 11.5l.9.9M3.6 12.4l.9-.9M11.5 4.5l.9-.9"/></svg>
+      </button>
+    </div>
+
+    <div class="side-label" id="modes-label">Modes</div>
+    <ul class="side-list" id="mode-list" role="listbox" aria-labelledby="modes-label"></ul>
+    <button class="side-add" id="add-mode" type="button">
+      <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3.5v9M3.5 8h9"/></svg>Add Mode
+    </button>
+
+    <div class="side-label" id="macros-label">Macros</div>
+    <ul class="side-list" id="macro-list" role="listbox" aria-labelledby="macros-label"></ul>
+    <button class="side-add" id="add-macro" type="button">
+      <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3.5v9M3.5 8h9"/></svg>Add Macro
+    </button>
+
+    <div class="side-label">Settings</div>
+    <ul class="side-list" role="listbox" aria-label="Settings">
+      <li><button class="side-item" data-page="knob" role="option" type="button">
+        <span class="glyph"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="5.5"/><path d="M8 8l2.8-2.8"/></svg></span>
+        <span class="side-text"><span class="side-title">Knob</span></span>
+      </button></li>
+      <li><button class="side-item" data-page="general" role="option" type="button">
+        <span class="glyph"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 5h10M3 11h10"/><circle cx="6" cy="5" r="1.6"/><circle cx="10.5" cy="11" r="1.6"/></svg></span>
+        <span class="side-text"><span class="side-title">General</span></span>
+      </button></li>
+    </ul>
+  </nav>
+
+  <main class="content" id="content">
+   <div class="pages" id="pages">
+    <!-- Mode page -->
+    <section class="page" id="page-mode" aria-labelledby="mode-title">
+      <header class="page-head">
+        <input class="title-input" id="mode-title" aria-label="Mode name" maxlength="40" spellcheck="false">
+        <div class="head-actions">
+          <span class="badge" id="active-badge" hidden>
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7"/></svg>Active
+          </span>
+          <button class="btn primary" id="use-mode" type="button">Use This Mode</button>
+        </div>
+      </header>
+
+      <div class="figure-wrap">
+        <div class="figure" id="stage" data-lui-stage tabindex="0" role="group"
+             aria-label="Knob preview. Drag it, or press Left, Right or Space, to try this mode."
+             aria-describedby="figure-caption">
+          <div class="fig-corner tl" id="readout">Turn the knob</div>
+          <div class="fig-corner tr" id="fig-mode"></div>
+          <div class="fig-body">
+          <svg class="dial" viewBox="0 0 240 240" aria-hidden="true">
+            <g class="side" id="side-left" data-lui-dim>
+              <path class="arc" d="M 61.2 172.6 A 82 82 0 0 1 81 47.3"/>
+              <path class="chev" d="M 14 120 l 9 -8 M 14 120 l 9 8"/>
+            </g>
+            <g class="side" id="side-right" data-lui-dim>
+              <path class="arc" d="M 159 47.3 A 82 82 0 0 1 178.8 172.6"/>
+              <path class="chev" d="M 226 120 l -9 -8 M 226 120 l -9 8"/>
+            </g>
+            <g id="knob" class="knob">
+              <circle class="ring" id="press-ring" cx="120" cy="120" r="62"/>
+              <circle class="knob-body" cx="120" cy="120" r="56"/>
+              <g id="knob-rot"><g id="ticks"></g><circle class="notch" cx="120" cy="76" r="5.5"/></g>
+              <circle class="knob-cap" id="knob-cap" data-lui-dim cx="120" cy="120" r="20"/>
+            </g>
+          </svg>
+          <!-- Preview window: shows the effect of input actions without sending any input. -->
+          <div class="pane" id="pane" aria-hidden="true">
+            <div class="pane-bar"><i></i><i></i><i></i></div>
+            <div class="pane-view">
+              <div class="doc" id="doc"><div class="doc-inner" id="doc-inner"></div></div>
+              <div class="pane-overlay" id="pane-overlay"></div>
+              <div class="pane-level" id="pane-level" hidden><span class="pane-level-icon" id="pane-level-icon"></span><span class="pane-track"><span id="pane-fill"></span></span></div>
+            </div>
+          </div>
+          </div>
+          <span class="sr-only" id="live" aria-live="polite"></span>
+        </div>
+        <p class="caption" id="figure-caption">Drag the dot or click a side to try this mode. Volume, brightness and mode changes happen for real; scrolling, shortcuts, macros and commands are only shown in the preview.</p>
+      </div>
+
+      <h2 class="group-title" id="actions-title">Actions</h2>
+      <div class="group" role="group" aria-labelledby="actions-title" id="slot-group"></div>
+
+      <h2 class="group-title" id="auto-title">Automatic</h2>
+      <div class="group" role="group" aria-labelledby="auto-title">
+        <div class="row">
+          <label class="row-label fixed" for="mode-apps">Use in apps</label>
+          <input class="field wide" id="mode-apps" placeholder="chrome, code, spotify" spellcheck="false">
+        </div>
+      </div>
+      <p class="footnote">While one of these apps is in front, this mode is used instead of the active one. Use process names, separated by commas.</p>
+
+      <div class="danger-zone">
+        <button class="btn plain destructive" id="delete-mode" type="button">Delete Mode…</button>
+      </div>
+    </section>
+
+    <!-- Macro page -->
+    <section class="page" id="page-macro" aria-labelledby="macro-title" hidden>
+      <header class="page-head">
+        <input class="title-input" id="macro-title" aria-label="Macro name" maxlength="40" spellcheck="false">
+        <div class="head-actions">
+          <button class="btn" id="macro-test" type="button">Test</button>
+          <button class="btn primary" id="macro-record" type="button" aria-pressed="false">
+            <span class="rec-dot" aria-hidden="true"></span><span id="macro-record-label">Record</span>
+          </button>
+        </div>
+      </header>
+      <div class="rec-banner" id="rec-banner" role="status" hidden>
+        <span class="rec-dot live" aria-hidden="true"></span>
+        Recording. Your keys go to the macro, not to other apps. Click Stop when you’re done.
+      </div>
+
+      <h2 class="group-title" id="steps-title">Steps</h2>
+      <div class="group steps-group" role="list" aria-labelledby="steps-title" id="step-list"></div>
+      <p class="empty" id="steps-empty">No steps yet. Click Record and type, or add steps below.</p>
+      <div class="button-row add-steps" role="group" aria-label="Add a step">
+        <button class="btn" data-add="Keys" type="button">+ Shortcut</button>
+        <button class="btn" data-add="Text" type="button">+ Text</button>
+        <button class="btn" data-add="Delay" type="button">+ Wait</button>
+        <button class="btn" data-add="Command" type="button">+ Command</button>
+      </div>
+      <p class="footnote" id="macro-usage"></p>
+
+      <div class="danger-zone">
+        <button class="btn plain destructive" id="delete-macro" type="button">Delete Macro…</button>
+      </div>
+    </section>
+
+    <!-- Knob page -->
+    <section class="page" id="page-knob" aria-labelledby="knob-title" hidden>
+      <header class="page-head"><h1 id="knob-title">Knob</h1></header>
+
+      <h2 class="group-title" id="keys-title">Keys the knob sends</h2>
+      <div class="group" role="group" aria-labelledby="keys-title">
+        <div class="row"><span class="row-label">Turn right</span><kbd class="key" id="key-0"></kbd></div>
+        <div class="row"><span class="row-label">Turn left</span><kbd class="key" id="key-1"></kbd></div>
+        <div class="row"><span class="row-label">Press</span><kbd class="key" id="key-2"></kbd></div>
+      </div>
+      <div class="button-row">
+        <button class="btn" id="learn" type="button">Learn Keys…</button>
+        <button class="btn plain" id="reset-keys" type="button">Restore Defaults</button>
+      </div>
+      <p class="footnote">The AK820 MAX knob sends Volume Up, Volume Down and Mute. Learn Keys is only needed if you changed that in the Ajazz software.</p>
+
+      <h2 class="group-title" id="device-title">Keyboard</h2>
+      <div class="group" role="group" aria-labelledby="device-title">
+        <div class="row">
+          <span class="row-label"><span id="device-name">No keyboard detected yet</span><span class="row-sub" id="device-key">Turn the knob once to detect it.</span></span>
+        </div>
+        <div class="row">
+          <label class="row-label" for="only-device">Respond only to this keyboard</label>
+          <input type="checkbox" role="switch" class="switch" id="only-device">
+        </div>
+      </div>
+      <p class="footnote">When this is on, volume keys from other keyboards, such as your laptop's, work as usual.</p>
+    </section>
+
+    <!-- General page -->
+    <section class="page" id="page-general" aria-labelledby="general-title" hidden>
+      <header class="page-head"><h1 id="general-title">General</h1></header>
+      <h2 class="group-title" id="appearance-title">Appearance</h2>
+      <div class="group" role="group" aria-labelledby="appearance-title">
+        <div class="row">
+          <span class="row-label" id="appearance-label">Theme</span>
+          <div class="segmented" role="radiogroup" aria-labelledby="appearance-label" id="appearance">
+            <span class="seg-thumb" aria-hidden="true"></span>
+            <button type="button" role="radio" data-value="System">Automatic</button>
+            <button type="button" role="radio" data-value="Light">Light</button>
+            <button type="button" role="radio" data-value="Dark">Dark</button>
+          </div>
+        </div>
+      </div>
+      <p class="footnote">Automatic follows your Windows setting.</p>
+
+      <h2 class="group-title" id="behavior-title">Behavior</h2>
+      <div class="group" role="group" aria-labelledby="behavior-title">
+        <div class="row"><label class="row-label" for="opt-enabled">Knob Mapper on</label><input type="checkbox" role="switch" class="switch" id="opt-enabled"></div>
+        <div class="row"><label class="row-label" for="opt-hud">Show mode and brightness changes on screen</label><input type="checkbox" role="switch" class="switch" id="opt-hud"></div>
+        <div class="row"><label class="row-label" for="opt-login">Open at sign-in</label><input type="checkbox" role="switch" class="switch" id="opt-login"></div>
+      </div>
+      <p class="footnote">When Knob Mapper is off, the knob controls volume as usual. Closing this window keeps Knob Mapper running in the notification area.</p>
+      <p class="footnote mono" id="settings-path"></p>
+    </section>
+   </div>
+  </main>
+</div>
+
+<!-- Learn sheet -->
+<div class="scrim" id="learn-sheet" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="learn-title" aria-describedby="learn-text">
+    <h2 id="learn-title">Learn Knob Keys</h2>
+    <ol class="steps" id="learn-steps">
+      <li>Turn right</li><li>Turn left</li><li>Press</li>
+    </ol>
+    <p id="learn-text" aria-live="polite">Turn the knob right once.</p>
+    <div class="sheet-actions"><button class="btn" id="learn-cancel" type="button">Cancel</button></div>
+  </div>
+</div>
+
+<!-- Confirm sheet -->
+<div class="scrim" id="confirm-sheet" hidden>
+  <div class="sheet" role="alertdialog" aria-modal="true" aria-labelledby="confirm-title" aria-describedby="confirm-text">
+    <h2 id="confirm-title">Delete?</h2>
+    <p id="confirm-text">You can’t undo this.</p>
+    <div class="sheet-actions">
+      <button class="btn" id="confirm-cancel" type="button">Cancel</button>
+      <button class="btn destructive-fill" id="confirm-ok" type="button">Delete</button>
+    </div>
+  </div>
+</div>
+
+<script src="errors.js"></script>
+<script src="living-ui.js"></script>
+<script src="preview.js"></script>
+<script src="dial.js"></script>
+<script src="app.js"></script>
+<script src="recorder.js"></script>
+<script src="macros.js"></script>
+<script src="pages.js"></script>
+</body>
+</html>

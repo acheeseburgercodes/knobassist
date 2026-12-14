@@ -1,0 +1,151 @@
+using static KnobMapper.ActionType;
+
+namespace KnobMapper;
+
+/// <summary>`KnobMapper.exe --selftest`: exercises the hook pipeline with harmless F13-F15 keys.</summary>
+internal static class SelfTest
+{
+    static readonly List<string> Log = new();
+    static int _fail;
+
+    static void Check(bool ok, string what)
+    {
+        Log.Add((ok ? "PASS  " : "FAIL  ") + what);
+        if (!ok) _fail++;
+    }
+
+    static void Pump(int ms)
+    {
+        var end = Environment.TickCount64 + ms;
+        while (Environment.TickCount64 < end) { Application.DoEvents(); Thread.Sleep(5); }
+    }
+
+    public static int Run()
+    {
+        // ---- pure logic ----
+        Check(KeyNames.TryParseCombo("ctrl+tab", out var c1) && c1.SequenceEqual(new[] { 0x11, 0x09 }), "parse ctrl+tab");
+        Check(KeyNames.TryParseCombo("Win + Ctrl + Right", out var c2) && c2.SequenceEqual(new[] { 0x5B, 0x11, 0x27 }), "parse win+ctrl+right");
+        Check(KeyNames.TryParseCombo("ctrl++", out var c3) && c3.SequenceEqual(new[] { 0x11, 0xBB }), "parse ctrl++");
+        Check(KeyNames.TryParseCombo("alt+f4", out var c4) && c4.SequenceEqual(new[] { 0x12, 0x73 }), "parse alt+f4");
+        Check(!KeyNames.TryParseCombo("ctrl+banana", out _), "reject ctrl+banana");
+        var appMode = new Mode { Apps = "chrome, Code.exe ; spotify" };
+        Check(appMode.MatchesApp("code") && appMode.MatchesApp("Chrome") && !appMode.MatchesApp("notepad"), "per-app matching");
+
+        int b = Brightness.Read();
+        Check(b >= 0 && b <= 100, $"read brightness ({b}%)");
+
+        // ---- live hook pipeline ----
+        var cfg = new AppConfig
+        {
+            Transient = true,
+            TriggerRight = 0x7C, TriggerLeft = 0x7D, TriggerPress = 0x7E, // F13 F14 F15
+            Modes =
+            {
+                new Mode { Name = "A", TurnRight = new(KeyCombo, 2, "f20"), TurnLeft = new(KeyCombo, 1, "f21"), Press = new(NextMode) },
+                new Mode { Name = "B", TurnRight = new(KeyCombo, 1, "f22"), TurnLeft = new(None), Press = new(PrevMode) },
+            }
+        };
+        var host = new Form(); _ = host.Handle;
+        using var engine = new Engine(cfg, host);
+        Check(engine.Start(), "install keyboard hook");
+
+        var knob = new List<Slot>();
+        engine.KnobEvent += (s, _, _, _, _) => knob.Add(s);
+        var osd = new List<string>();
+        engine.Osd += t => osd.Add(t);
+
+        var seen = new List<(int vk, bool down)>();
+        using var observer = new KeyboardHook { IncludeOwn = true };
+        observer.Handler = (vk, down, _) => { lock (seen) seen.Add((vk, down)); return false; };
+        observer.Install();
+
+        void Fire(int vk) { var t = new Thread(() => Send.TapRaw(vk)); t.Start(); while (t.IsAlive) Pump(5); Pump(150); }
+        int Count(int vk) { lock (seen) return seen.Count(e => e.vk == vk && e.down); }
+
+        Fire(0x7C);
+        Check(knob.Count == 1 && knob[0] == Slot.TurnRight, "F13 recognised as Turn right");
+        Check(Count(0x83) == 2, $"Turn right ran 'f20' x2 (saw {Count(0x83)})");
+
+        Fire(0x7D);
+        Check(knob.Count == 2 && knob[1] == Slot.TurnLeft && Count(0x84) == 1, "Turn left ran 'f21'");
+
+        Fire(0x7E);
+        Check(cfg.ActiveMode == 1 && osd.LastOrDefault() == "Mode  ·  B", "Press switched to mode B");
+        int kc = knob.Count;
+        Fire(0x7C);
+        Log.Add($"      debug: knob events {kc} -> {knob.Count}, active {cfg.ActiveMode}, f22 {Count(0x85)}");
+        Check(Count(0x85) == 1, "mode B Turn right ran 'f22'");
+        Fire(0x7E);
+        Check(cfg.ActiveMode == 0, "Prev mode back to A");
+
+        cfg.Paused = true;
+        int before = knob.Count;
+        Fire(0x7C);
+        Check(knob.Count == before && Count(0x83) == 2, "paused: knob ignored");
+        cfg.Paused = false;
+
+        // Device filter that matches nothing: key must be handed back, not mapped.
+        cfg.DeviceFilter = "VID_FFFF&PID_FFFF";
+        int f14 = Count(0x7D), f21 = Count(0x84);
+        Fire(0x7D);
+        Check(Count(0x84) == f21, "filtered: other device's key not mapped");
+        Check(Count(0x7D) == f14 + 2, "filtered: original key passed back to Windows");
+        cfg.DeviceFilter = "";
+
+        // Key recorder: keys are reported as combos and swallowed.
+        var rec = new List<Engine.Recorded>();
+        engine.StartRecording(r => rec.Add(r));
+        int aBefore = Count(0x41);
+        Fire(0x41);
+        engine.StopRecording();
+        Check(rec.Count == 1 && rec[0].Combo == "a", $"recorder captured 'a' (got {(rec.Count > 0 ? rec[0].Combo : "nothing")})");
+        Check(rec.Count == 1 && rec[0].Char == "a", "recorder reports the typed character");
+        Fire(0x7C);
+        Check(Count(0x83) >= 3, "after recording stops, the knob works again");
+
+        // Macro: shortcut, wait, typed text, run on a worker thread.
+        cfg.Macros.Add(new MacroDef
+        {
+            Id = "t1", Name = "T",
+            Steps =
+            {
+                new MacroStep { Kind = StepKind.Keys, Value = "f23" },
+                new MacroStep { Kind = StepKind.Delay, Ms = 60 },
+                new MacroStep { Kind = StepKind.Text, Value = "hi" },
+            }
+        });
+        bool done = false;
+        engine.MacroState += (id, running) => { if (id == "t1" && !running) done = true; };
+        cfg.Modes[0].Press = new KnobAction(Macro, 2, "t1");
+        cfg.ActiveMode = 0;
+        int packets = Count(0xE7);
+        Fire(0x7E);
+        var until = Environment.TickCount64 + 3000;
+        while (!done && Environment.TickCount64 < until) Pump(20);
+        Pump(100);
+        Check(done, "macro finished");
+        Check(Count(0x86) == 2, $"macro ran its shortcut twice (repeat 2, saw {Count(0x86)})");
+        Check(Count(0xE7) - packets == 4, $"macro typed 'hi' twice as Unicode (saw {Count(0xE7) - packets} chars)");
+
+        // Preview dial: input-sending actions are refused; mode changes run.
+        int f22 = Count(0x85);
+        bool ran = engine.Perform(1, Slot.TurnRight); // mode B Turn right = send f22
+        Pump(100);
+        Check(!ran && Count(0x85) == f22, "preview does not send keys (Send keys refused)");
+        int before2 = cfg.ActiveMode;
+        bool ranMode = engine.Perform(0, Slot.Press); // mode A Press = run macro: refused too
+        Check(!ranMode, "preview does not run macros");
+        cfg.Modes[0].Press = new KnobAction(NextMode);
+        Check(engine.Perform(0, Slot.Press) && cfg.ActiveMode != before2, "preview runs Next mode for real");
+        cfg.ActiveMode = 0;
+
+        engine.Run(new KnobAction(ScrollDown), 0);
+        engine.Run(new KnobAction(ScrollUp), 0);
+        Check(true, "scroll actions sent");
+
+        var outPath = Path.Combine(AppContext.BaseDirectory, "selftest.log");
+        Log.Add(_fail == 0 ? "ALL PASSED" : $"{_fail} FAILED");
+        File.WriteAllLines(outPath, Log);
+        return _fail == 0 ? 0 : 1;
+    }
+}

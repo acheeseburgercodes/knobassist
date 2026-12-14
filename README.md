@@ -1,0 +1,53 @@
+# KnobAssist
+
+Map the volume knob on an **Ajazz AK820 MAX** (or any keyboard with a media knob) to the actions you choose: scrolling, volume, screen brightness, zoom, media keys, keyboard shortcuts, commands and macros. Windows only.
+
+![Mode page](docs/mode-dark.png)
+
+## Download
+
+Grab `KnobAssist-<version>-win-x64.exe` from [Releases](../../releases) and run it. It is a single self-contained file; no .NET install is needed. It uses the Microsoft Edge WebView2 Runtime for the settings window, which ships with Windows 11.
+
+The exe is not code-signed, so Windows SmartScreen may warn the first time. Choose **More info → Run anyway**.
+
+## How it works
+
+The AK820 MAX knob sends Volume Up, Volume Down and Mute. KnobAssist catches those keys with a low-level keyboard hook and runs the action you mapped instead. It lives in the notification area; left-click the icon for settings.
+
+- **Modes**: each mode maps *turn right*, *turn left* and *press*. Set *press* to **Next mode** to cycle modes with the knob. A small on-screen popup slides to the new mode.
+- **Per-app modes**: list process names (e.g. `chrome, code`) and that mode is used while one of those apps is in front.
+- **Actions**: volume up/down/mute, scroll up/down/left/right, zoom (Ctrl + wheel), brightness up/down (laptop panel via WMI, external monitors via DDC/CI), play/pause, next/previous track, send keys, run command, run macro, next/previous mode.
+- **Send keys**: click the field and press the shortcut. Keys are captured below Windows, so system shortcuts like Win+D are recorded, not run.
+- **Macros**: steps of shortcuts, typed text, waits and commands. Record them by typing, then test with a 3-second countdown.
+- **Only this keyboard**: optionally react only to the knob's keyboard, so a laptop's own volume keys keep working.
+- **Preview dial**: drag the dial to try a mode. Volume, brightness and mode changes run for real; scrolling, shortcuts, macros and commands are only shown in a mock preview window, so nothing is sent to the settings window.
+- **Appearance**: Automatic, Light or Dark.
+
+![Send-keys preview](docs/preview-keys-light.png)
+![Macro editor](docs/macro-dark.png)
+
+Settings are saved to `%APPDATA%\KnobMapper\config.json`.
+
+## Build
+
+Requires the .NET 10 SDK.
+
+```powershell
+dotnet build -c Release
+# Self-contained single-file exe:
+dotnet publish -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:EnableCompressionInSingleFile=true -o publish
+```
+
+## Self-test
+
+```powershell
+KnobMapper.exe --selftest   # writes selftest.log next to the exe; exit code 0 = all passed
+```
+
+It drives the hook pipeline with harmless F13–F24 keys, so run it on an unlocked desktop (Windows blocks simulated input while the session is locked).
+
+`scripts/shots.ps1` renders every settings page to PNG (`--shot`) in both themes and reports any script errors.
+
+## Credits
+
+Easing helpers in `ui/living-ui.js` are adapted from [anatomy](https://github.com/wheresryan22/anatomy) by Ryan (MIT License).
