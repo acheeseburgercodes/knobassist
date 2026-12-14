@@ -31,6 +31,35 @@ internal static class SelfTest
         var appMode = new Mode { Apps = "chrome, Code.exe ; spotify" };
         Check(appMode.MatchesApp("code") && appMode.MatchesApp("Chrome") && !appMode.MatchesApp("notepad"), "per-app matching");
 
+        // ---- lighting layout and sound analysis (no hardware needed) ----
+        var leds = LedLayout.Keys.Select(k => k.Led).ToList();
+        Check(leds.Count == 82 && leds.Distinct().Count() == 82 && leds.All(l => l >= 0 && l < KeyboardLights.LedSlots),
+            "LED map: 82 keys, unique indices inside the 108-slot frame");
+        var lc = new LightingConfig { Keys = { [15] = "#ff0000", [94] = "#00ff7f" } };
+        var cb = LightEngine.CustomBuffer(lc);
+        Check(cb[45] == 255 && cb[46] == 0 && cb[94 * 3 + 1] == 255 && cb[94 * 3 + 2] == 0x7f, "per-key colours land on the right LED (Esc, Space)");
+
+        float[] Tone(double hz, float amp) => Enumerable.Range(0, 1024).Select(i => (float)(amp * Math.Sin(2 * Math.PI * hz * i / 48000))).ToArray();
+        var sl = new SoundListener();
+        (float lv, float[] bands) r = default;
+        for (int i = 0; i < 30; i++) r = sl.Process(Tone(80, 0.5f), 48000, 6, 0.05f);
+        int loud = Array.IndexOf(r.bands, r.bands.Max());
+        Check(loud <= 2 && r.lv > 0.5f, $"sound: an 80 Hz tone lights the bass bands (peak band {loud}, level {r.lv:0.00})");
+        for (int i = 0; i < 30; i++) r = sl.Process(Tone(6000, 0.5f), 48000, 6, 0.05f);
+        loud = Array.IndexOf(r.bands, r.bands.Max());
+        Check(loud >= 11, $"sound: a 6 kHz tone lights the treble bands (peak band {loud})");
+        for (int i = 0; i < 40; i++) r = sl.Process(new float[1024], 48000, 6, 0.05f);
+        Check(r.lv < 0.02f && r.bands.Max() < 0.02f, "sound: silence fades to dark");
+
+        var le = new LightEngine(() => new AppConfig { Lighting = new LightingConfig { Mode = "Keep" } });
+        var quiet = le.SoundFrame(new SoundConfig { Style = "Pulse", Color = "#ffffff", Base = 0 }, 0, new float[16], 0);
+        var full = le.SoundFrame(new SoundConfig { Style = "Pulse", Color = "#ffffff", Base = 0 }, 1, new float[16], 0);
+        Check(quiet.All(x => x == 0) && full[15 * 3] == 255, "sound frame: pulse is dark when quiet and full when loud");
+        var bass = new float[16]; bass[0] = 1;
+        var spec = le.SoundFrame(new SoundConfig { Style = "Spectrum", Color = "#ffffff", Base = 0 }, 0, bass, 0);
+        Check(spec[91 * 3] > 0 && spec[101 * 3] == 0, "sound frame: spectrum lights the left (bass) side only");
+        le.Dispose();
+
         int b = Brightness.Read();
         Check(b >= 0 && b <= 100, $"read brightness ({b}%)");
 

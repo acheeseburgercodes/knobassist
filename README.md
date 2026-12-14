@@ -22,6 +22,11 @@ The AK820 MAX knob sends Volume Up, Volume Down and Mute. KnobAssist catches tho
 - **Only this keyboard**: optionally react only to the knob's keyboard, so a laptop's own volume keys keep working.
 - **Preview dial**: drag the dial to try a mode. Volume, brightness and mode changes run for real; scrolling, shortcuts, macros and commands are only shown in a mock preview window, so nothing is sent to the settings window.
 - **Appearance**: Automatic, Light or Dark.
+- **Lights & Sound** (USB cable or 2.4 GHz dongle; Bluetooth can't change lighting):
+  - **Effect**: the keyboard's 16 built-in effects with colour, brightness, speed and direction.
+  - **Per key**: paint each key's colour on a keyboard map (click or drag; right-click turns a key off), with quick fills. Colours are saved on the keyboard.
+  - **Sound**: lights react to what the PC is playing or to the microphone, as a spectrum, a pulse or ripples, with sensitivity and a quiet glow. Audio is analysed in memory and never recorded or saved.
+  - **Don't change** (default): KnobAssist leaves the keyboard's lighting alone.
 
 ![Send-keys preview](docs/preview-keys-light.png)
 ![Macro editor](docs/macro-dark.png)
@@ -49,5 +54,7 @@ It drives the hook pipeline with harmless F13–F24 keys, so run it on an unlock
 `scripts/shots.ps1` renders every settings page to PNG (`--shot`) in both themes and reports any script errors.
 
 ## Credits
+
+The keyboard lighting protocol and LED map come from [openajazz](https://github.com/shrey715/openajazz) by shrey715 (MIT License), which reverse-engineered them from the vendor's Windows driver. KnobAssist only sends the lighting and status packets the vendor app sends; it never touches firmware. Audio capture uses [NAudio](https://github.com/naudio/NAudio) (MIT License).
 
 Easing helpers in `ui/living-ui.js` are adapted from [anatomy](https://github.com/wheresryan22/anatomy) by Ryan (MIT License).

@@ -166,6 +166,44 @@ svg { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round
 .rec-dot.live { color: var(--destructive); animation: rec-pulse 1.2s ease-in-out 8; }
 @keyframes rec-pulse { 50% { opacity: 0.35; } }
 
+/* ---------- Lights & Sound ---------- */
+.page-head .badge .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+.page-head .badge.ok .dot { background: var(--good); }
+.wide-seg { display: grid; width: 100%; margin-bottom: 14px; }
+.kbd-card { background: var(--elevated); border-radius: var(--r-lg); box-shadow: var(--shadow); padding: 14px 16px 16px; }
+.kbd-head { display: flex; justify-content: space-between; gap: 12px; font-size: 13px; margin-bottom: 10px; min-height: 18px; }
+.kbd-head #kbd-readout { font-weight: 600; }
+.kbd-hint { color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.kbd { position: relative; width: 100%; user-select: none; touch-action: none; border-radius: 10px; background: var(--kbd-case); container-type: inline-size; }
+.kbd .k {
+  position: absolute; border: 0; padding: 0; border-radius: 5px; background: var(--kbd-key);
+  box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.25); color: var(--kbd-legend);
+  font: 500 clamp(7.5px, 1.65cqw, 11px)/1 var(--font); letter-spacing: -0.01em;
+  display: grid; place-items: center; overflow: hidden; cursor: default; white-space: nowrap;
+}
+.kbd .k .glow { position: absolute; inset: 0; border-radius: 5px; pointer-events: none; }
+.kbd .k span { position: relative; z-index: 1; text-shadow: 0 1px 1px rgba(0, 0, 0, 0.35); }
+.kbd .k.bright span { color: #1d1d1f; text-shadow: none; }
+.wide-seg button { white-space: nowrap; padding-inline: 6px; }
+.kbd.paintable .k { cursor: crosshair; }
+.kbd .k:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; z-index: 2; }
+.meter { height: 5px; border-radius: 3px; background: var(--fill-strong); overflow: hidden; margin-top: 12px; }
+.meter span { display: block; height: 100%; width: 0; background: var(--text); border-radius: 3px; }
+#page-lights .group { margin-top: 16px; }
+.swatches { display: flex; gap: 6px; flex-wrap: wrap; }
+.swatch {
+  width: 26px; height: 26px; border-radius: 50%; border: 0; padding: 0; position: relative;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.15);
+}
+.swatch[aria-checked="true"]::after { content: ""; position: absolute; inset: -4px; border-radius: 50%; box-shadow: 0 0 0 2px var(--accent); }
+.swatch.rainbow { background: conic-gradient(red, yellow, lime, cyan, blue, magenta, red); }
+.paint-tools { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.color-pick { width: 30px; height: 30px; border-radius: 8px; overflow: hidden; display: inline-grid; place-items: center; background: var(--fill); }
+.color-pick input { width: 40px; height: 40px; border: 0; padding: 0; background: transparent; cursor: pointer; }
+.button-row.tight { margin: 0; flex-wrap: wrap; gap: 8px; }
+:root { --kbd-case: #d9d9de; --kbd-key: #2b2b30; --kbd-legend: #d7d7dc; }
+@media (prefers-color-scheme: dark) { :root { --kbd-case: #141416; --kbd-key: #2a2a2f; --kbd-legend: #c8c8ce; } }
+
 /* Dial grab affordance */
 .knob { cursor: grab; }
 .figure.grabbing, .figure.grabbing .knob { cursor: grabbing; }

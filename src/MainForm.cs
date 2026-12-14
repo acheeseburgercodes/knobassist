@@ -41,6 +41,7 @@ public sealed class MainForm : Form
         _engine.ConfigChanged += PushConfig;
         _engine.LevelChanged += OnLevel;
         _engine.MacroState += OnMacroState;
+        if (Program.Lights != null) Program.Lights.Levels += OnLevels;
         SystemEvents.UserPreferenceChanged += OnTheme;
         _ = InitAsync();
     }
@@ -143,7 +144,12 @@ public sealed class MainForm : Form
             hint = ActionInfo.TextHint(t), amount = ActionInfo.DefaultAmount(t), group = ActionInfo.Group(t),
             repeats = ActionInfo.Repeats(t)
         });
-        Post(new { type = "init", config = _engine.Config, actions, autostart = AutoStart, device = DeviceInfo(), triggers = TriggerNames(), settingsPath = AppConfig.FilePath });
+        var layout = new
+        {
+            width = LedLayout.Width, height = LedLayout.Height,
+            keys = LedLayout.Keys.Select(k => new { label = k.Label, led = k.Led, x = k.X, y = k.Y, w = k.W })
+        };
+        Post(new { type = "init", config = _engine.Config, actions, autostart = AutoStart, device = DeviceInfo(), triggers = TriggerNames(), settingsPath = AppConfig.FilePath, layout });
     }
 
     object DeviceInfo() => _engine.KnobDevice == null ? null
@@ -233,6 +239,12 @@ public sealed class MainForm : Form
                 _engine.StopRecording();
                 Post(new { type = "recordEnd" });
                 break;
+            case "lightsStatus":
+                PostLightsStatus();
+                break;
+            case "soundMeter":
+                _meter = (bool)m["on"];
+                break;
             case "runMacro":
                 var mac = _engine.Config.Macros.FirstOrDefault(x => x.Id == (string)m["id"]);
                 if (mac != null) _engine.RunMacro(mac, 1, (int?)m["delay"] ?? 0);
@@ -241,6 +253,33 @@ public sealed class MainForm : Form
     }
 
     void OnMacroState(string id, bool running) => Post(new { type = "macro", id, running });
+
+    // ---------------- lighting ----------------
+    bool _meter;
+    long _lastMeter;
+
+    void PostLightsStatus()
+    {
+        var l = Program.Lights;
+        Post(new
+        {
+            type = "lightsStatus",
+            connected = l?.Connected ?? false,
+            status = l?.Status ?? "Lighting is off in this run.",
+            soundError = l?.SoundError,
+            soundDevice = l?.SoundDevice
+        });
+    }
+
+    void OnLevels(float level, float[] bands)
+    {
+        if (!_meter) return;
+        long now = Environment.TickCount64;
+        if (now - _lastMeter < 60) return; // ~16 updates/s is plenty for the page
+        _lastMeter = now;
+        if (IsDisposed || !IsHandleCreated) return;
+        BeginInvoke(() => Post(new { type = "sound", level, bands }));
+    }
 
     void StartLearn(int step)
     {
@@ -265,6 +304,13 @@ public sealed class MainForm : Form
         OnKnob(Slot.TurnRight, _engine.Config.TriggerRight, _engine.KnobDevice, false, _engine.CurrentMode());
         await Task.Delay(250);
         OnKnob(Slot.TurnRight, _engine.Config.TriggerRight, _engine.KnobDevice, false, _engine.CurrentMode());
+        if (_engine.Config.Lighting.Mode == "Sound")
+        {
+            // Sample music-like bands so the screenshot shows the live view.
+            var bands = Enumerable.Range(0, 16).Select(i => (float)Math.Clamp(0.95 - i * 0.045 + Math.Sin(i * 1.3) * 0.12, 0, 1)).ToArray();
+            Post(new { type = "sound", level = 0.62f, bands });
+            Post(new { type = "lightsStatus", connected = true, status = "Connected over the USB cable.", soundDevice = "Speakers (Realtek Audio)" });
+        }
         await Task.Delay(600);
         try
         {
@@ -285,6 +331,7 @@ public sealed class MainForm : Form
         _engine.Learn = null;
         _engine.StopRecording();
         _engine.MacroState -= OnMacroState;
+        if (Program.Lights != null) Program.Lights.Levels -= OnLevels;
         _engine.KnobEvent -= OnKnob;
         _engine.ConfigChanged -= PushConfig;
         _engine.LevelChanged -= OnLevel;

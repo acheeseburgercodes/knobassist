@@ -36,6 +36,10 @@
         <span class="glyph"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="5.5"/><path d="M8 8l2.8-2.8"/></svg></span>
         <span class="side-text"><span class="side-title">Knob</span></span>
       </button></li>
+      <li><button class="side-item" data-page="lights" role="option" type="button">
+        <span class="glyph"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="1.8" y="4.5" width="12.4" height="7" rx="1.5"/><path d="M4.5 7h.5M7.75 7h.5M11 7h.5M5 9.3h6"/></svg></span>
+        <span class="side-text"><span class="side-title">Lights &amp; Sound</span></span>
+      </button></li>
       <li><button class="side-item" data-page="general" role="option" type="button">
         <span class="glyph"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 5h10M3 11h10"/><circle cx="6" cy="5" r="1.6"/><circle cx="10.5" cy="11" r="1.6"/></svg></span>
         <span class="side-text"><span class="side-title">General</span></span>
@@ -173,6 +177,103 @@
       <p class="footnote">When this is on, volume keys from other keyboards, such as your laptop's, work as usual.</p>
     </section>
 
+    <!-- Lights page -->
+    <section class="page" id="page-lights" aria-labelledby="lights-title" hidden>
+      <header class="page-head">
+        <h1 id="lights-title">Lights &amp; Sound</h1>
+        <span class="badge" id="lights-conn"><span class="dot" aria-hidden="true"></span><span id="lights-conn-text">Checking…</span></span>
+      </header>
+
+      <div class="segmented wide-seg" role="radiogroup" aria-label="Lighting" id="light-mode">
+        <span class="seg-thumb" aria-hidden="true"></span>
+        <button type="button" role="radio" data-value="Keep">Don’t change</button>
+        <button type="button" role="radio" data-value="Effect">Effect</button>
+        <button type="button" role="radio" data-value="Custom">Per key</button>
+        <button type="button" role="radio" data-value="Sound">Sound</button>
+      </div>
+
+      <div class="kbd-card" id="kbd-card">
+        <div class="kbd-head">
+          <span id="kbd-readout">Your keyboard</span>
+          <span class="kbd-hint" id="kbd-hint"></span>
+        </div>
+        <div class="kbd" id="kbd" role="grid" aria-label="Keyboard keys"></div>
+        <div class="meter" id="meter" hidden><span id="meter-fill"></span></div>
+      </div>
+
+      <!-- Effect -->
+      <div id="lp-effect" hidden>
+        <div class="group" role="group" aria-label="Effect settings">
+          <div class="row"><label class="row-label fixed" for="fx-effect">Effect</label><select class="select" id="fx-effect"></select></div>
+          <div class="row"><span class="row-label">Colour</span><div class="swatches" id="fx-colors" role="radiogroup" aria-label="Effect colour"></div></div>
+          <div class="row"><span class="row-label">Brightness</span><div id="fx-bright"></div></div>
+          <div class="row"><span class="row-label">Speed</span><div id="fx-speed"></div></div>
+          <div class="row"><span class="row-label">Direction</span>
+            <div class="segmented" role="radiogroup" aria-label="Direction" id="fx-dir">
+              <span class="seg-thumb" aria-hidden="true"></span>
+              <button type="button" role="radio" data-value="0">Left to right</button>
+              <button type="button" role="radio" data-value="1">Right to left</button>
+            </div>
+          </div>
+        </div>
+        <p class="footnote">The keyboard’s own effects. Their colours are limited to the keyboard’s seven presets and rainbow.</p>
+      </div>
+
+      <!-- Per key -->
+      <div id="lp-custom" hidden>
+        <div class="group" role="group" aria-label="Per-key colours">
+          <div class="row">
+            <span class="row-label">Paint with</span>
+            <div class="paint-tools">
+              <div class="swatches" id="pk-swatches" role="radiogroup" aria-label="Paint colour"></div>
+              <label class="color-pick" title="Any colour"><input type="color" id="pk-color" value="#3d8bff" aria-label="Pick any colour"></label>
+            </div>
+          </div>
+          <div class="row"><span class="row-label">Brightness</span><div id="pk-bright"></div></div>
+          <div class="row">
+            <span class="row-label">Quick fill</span>
+            <div class="button-row tight">
+              <button class="btn" id="pk-fill" type="button">Fill All</button>
+              <button class="btn" id="pk-rainbow" type="button">Rainbow</button>
+              <button class="btn" id="pk-wasd" type="button">Gaming (WASD)</button>
+              <button class="btn plain destructive" id="pk-clear" type="button">Turn All Off</button>
+            </div>
+          </div>
+        </div>
+        <p class="footnote">Click or drag across keys to paint them. Right-click a key to turn it off. Colours are saved on the keyboard.</p>
+      </div>
+
+      <!-- Sound -->
+      <div id="lp-sound" hidden>
+        <div class="group" role="group" aria-label="Sound settings">
+          <div class="row"><span class="row-label">Listen to</span>
+            <div class="segmented" role="radiogroup" aria-label="Sound source" id="snd-source">
+              <span class="seg-thumb" aria-hidden="true"></span>
+              <button type="button" role="radio" data-value="System">What’s playing</button>
+              <button type="button" role="radio" data-value="Microphone">Microphone</button>
+            </div>
+          </div>
+          <div class="row"><span class="row-label">Style</span>
+            <div class="segmented" role="radiogroup" aria-label="Light style" id="snd-style">
+              <span class="seg-thumb" aria-hidden="true"></span>
+              <button type="button" role="radio" data-value="Spectrum">Spectrum</button>
+              <button type="button" role="radio" data-value="Pulse">Pulse</button>
+              <button type="button" role="radio" data-value="Ripple">Ripple</button>
+            </div>
+          </div>
+          <div class="row"><span class="row-label">Colour</span>
+            <div class="paint-tools">
+              <div class="swatches" id="snd-swatches" role="radiogroup" aria-label="Sound colour"></div>
+              <label class="color-pick" title="Any colour"><input type="color" id="snd-color" value="#3d8bff" aria-label="Pick any colour"></label>
+            </div>
+          </div>
+          <div class="row"><span class="row-label">Sensitivity</span><div id="snd-sens"></div></div>
+          <div class="row"><span class="row-label">Glow when quiet</span><div id="snd-base"></div></div>
+        </div>
+        <p class="footnote" id="snd-note">Sound is analysed on this PC as it plays and is never recorded or saved.</p>
+      </div>
+    </section>
+
     <!-- General page -->
     <section class="page" id="page-general" aria-labelledby="general-title" hidden>
       <header class="page-head"><h1 id="general-title">General</h1></header>
@@ -234,6 +335,7 @@
 <script src="app.js"></script>
 <script src="recorder.js"></script>
 <script src="macros.js"></script>
+<script src="lights.js"></script>
 <script src="pages.js"></script>
 </body>
 </html>

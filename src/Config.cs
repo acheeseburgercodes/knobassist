@@ -37,6 +37,36 @@ public class MacroDef
 
 public enum Slot { TurnRight, TurnLeft, Press }
 
+public class LightingConfig
+{
+    /// <summary>"Keep" (don't touch the keyboard), "Effect", "Custom" or "Sound".</summary>
+    public string Mode { get; set; } = "Keep";
+    /// <summary>Built-in effect number (1..19).</summary>
+    public int Effect { get; set; } = 5;
+    public int Brightness { get; set; } = 5;
+    public int Speed { get; set; } = 3;
+    public int Direction { get; set; }
+    /// <summary>Palette index 0..7 (7 = rainbow).</summary>
+    public int Color { get; set; } = 7;
+    /// <summary>Per-key colours for Custom mode: LED index -> "#rrggbb".</summary>
+    public Dictionary<int, string> Keys { get; set; } = new();
+    public SoundConfig Sound { get; set; } = new();
+}
+
+public class SoundConfig
+{
+    /// <summary>"System" (what's playing) or "Microphone".</summary>
+    public string Source { get; set; } = "System";
+    /// <summary>"Spectrum", "Pulse" or "Ripple".</summary>
+    public string Style { get; set; } = "Spectrum";
+    /// <summary>"#rrggbb" colour, or "rainbow".</summary>
+    public string Color { get; set; } = "rainbow";
+    /// <summary>1..10.</summary>
+    public int Sensitivity { get; set; } = 6;
+    /// <summary>Dim glow (0..40 %) on every key when it's quiet.</summary>
+    public int Base { get; set; } = 8;
+}
+
 public class KnobAction
 {
     public ActionType Type { get; set; }
@@ -95,6 +125,7 @@ public class AppConfig
     public int ActiveMode { get; set; }
     public List<Mode> Modes { get; set; } = new();
     public List<MacroDef> Macros { get; set; } = new();
+    public LightingConfig Lighting { get; set; } = new();
 
     [JsonIgnore] public bool Transient;
 
@@ -150,6 +181,9 @@ public class AppConfig
                 {
                     if (c.Modes == null || c.Modes.Count == 0) c.Modes = Default().Modes;
                     c.Macros ??= new();
+                    c.Lighting ??= new();
+                    c.Lighting.Keys ??= new();
+                    c.Lighting.Sound ??= new();
                     return c;
                 }
             }

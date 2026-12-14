@@ -125,7 +125,7 @@ addEventListener('resize', () => { highlightPlaced = false; placeHighlight(); })
 function pageOrder(p) {
   if (p.kind === 'mode') return p.index;
   if (p.kind === 'macro') return 1000 + p.index;
-  return p.kind === 'knob' ? 2000 : 2001;
+  return { knob: 2000, lights: 2001 }[p.kind] ?? 2002;
 }
 const pageEl = (p) => $(p.kind === 'mode' ? 'page-mode' : p.kind === 'macro' ? 'page-macro' : `page-${p.kind}`);
 
@@ -158,12 +158,14 @@ function go(page, opts = {}) {
   }
 
   K.page = page;
-  for (const id of ['page-mode', 'page-macro', 'page-knob', 'page-general']) $(id).hidden = true;
+  for (const id of ['page-mode', 'page-macro', 'page-knob', 'page-lights', 'page-general']) $(id).hidden = true;
   pageEl(page).hidden = false;
+  if (page.kind !== 'lights' && window.setMeter) setMeter(false);
   if (!same && page.kind === 'mode') window.Dial.reset();
   if (page.kind === 'mode') renderMode();
   else if (page.kind === 'macro') renderMacro();
   else if (page.kind === 'knob') renderKnob();
+  else if (page.kind === 'lights') renderLights();
   else renderGeneral();
   renderSidebar();
   if (!same) content.scrollTop = 0;

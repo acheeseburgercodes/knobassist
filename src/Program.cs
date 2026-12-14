@@ -4,6 +4,8 @@ internal static class Program
 {
     static MainForm _window;
     static Engine _engine;
+    /// <summary>Keyboard lighting; null in screenshot and self-test runs.</summary>
+    public static LightEngine Lights;
 
     [STAThread]
     static int Main(string[] args)
@@ -13,6 +15,23 @@ internal static class Program
         Application.SetCompatibleTextRenderingDefault(false);
 
         if (args.Contains("--selftest")) return SelfTest.Run();
+        if (args.Contains("--lightprobe")) return LightProbe(args);
+        if (args.Contains("--lighttest")) return LightTest(args);
+        if (args.Contains("--soundprobe"))
+        {
+            // Listen ~2 s to each source and report what was heard (nothing is saved).
+            var lines = new List<string>();
+            foreach (var src in new[] { "System", "Microphone" })
+            {
+                using var sl = new SoundListener();
+                if (!sl.Start(src)) { lines.Add($"{src}: failed - {sl.Error}"); continue; }
+                float max = 0; int n = 0;
+                for (int i = 0; i < 40; i++) { Thread.Sleep(50); var (lv, _) = sl.Analyse(6, 0.05f); max = Math.Max(max, lv); n++; }
+                lines.Add($"{src}: listening on '{sl.DeviceName}', peak level {max:0.00}{(sl.Error != null ? " error " + sl.Error : "")}");
+            }
+            File.WriteAllLines(Arg(args, "--soundprobe") ?? Path.Combine(AppContext.BaseDirectory, "soundprobe.txt"), lines);
+            return 0;
+        }
 
         // --shot <png> [--theme light|dark] [--page modes|knob|general] : render the settings page to a PNG and exit.
         string shot = Arg(args, "--shot");
@@ -48,6 +67,15 @@ internal static class Program
                         new MacroStep { Kind = StepKind.Keys, Value = "enter" },
                     }
                 });
+            if (MainForm.StartPage?.StartsWith("lights-") == true)
+            {
+                var l = cfg.Lighting;
+                l.Mode = MainForm.StartPage[7..] switch { "effect" => "Effect", "custom" => "Custom", "sound" => "Sound", _ => "Keep" };
+                if (l.Mode == "Custom" && l.Keys.Count == 0)
+                    foreach (var k in LedLayout.Keys)
+                        l.Keys[k.Led] = k.Label is "W" or "A" or "S" or "D" or "Space" ? "#ff3b30" : k.Row == 0 ? "#0a84ff" : "#5e5ce6";
+                MainForm.StartPage = "lights";
+            }
             if (MainForm.StartPage is "combo" or "combo-top")
             {
                 var m = cfg.Modes[Math.Clamp(cfg.ActiveMode, 0, cfg.Modes.Count - 1)];
@@ -77,6 +105,8 @@ internal static class Program
         }
 
         MainForm.MigrateAutoStart();
+        using var lights = Lights = new LightEngine(() => engine.Config);
+        engine.ConfigChanged += lights.Apply;
         var osd = new Osd();
         engine.Hud += (title, level) =>
         {
@@ -121,6 +151,84 @@ internal static class Program
         }
         sheet.Save(png);
         return 0;
+    }
+
+    /// <summary>
+    /// `--lightprobe [out.txt]`: list the keyboard's HID collections and send the read-only
+    /// status query to the lighting interface. Changes nothing on the keyboard.
+    /// </summary>
+    static int LightProbe(string[] args)
+    {
+        var lines = new List<string>();
+        lines.AddRange(KeyboardLights.Describe(KeyboardLights.Vid));
+        var ctl = KeyboardLights.FindControlInterfaces();
+        lines.Add($"lighting interfaces found: {ctl.Count}");
+        int code = 2;
+        using (var kb = KeyboardLights.Open())
+        {
+            if (kb == null) lines.Add("could not open the lighting interface");
+            else
+            {
+                var s = kb.QueryStatus();
+                lines.Add(s == null
+                    ? $"status query: no reply ({kb.Connection})"
+                    : $"status query: reply OK ({kb.Connection}), battery {s.Battery?.ToString() ?? "n/a"}, power state {s.Power}");
+                code = s == null ? 1 : 0;
+            }
+        }
+        var outPath = Arg(args, "--lightprobe") is { } p && !p.StartsWith("--") ? p
+            : Path.Combine(AppContext.BaseDirectory, "lightprobe.txt");
+        File.WriteAllLines(outPath, lines);
+        return code;
+    }
+
+    /// <summary>
+    /// `--lighttest [out.txt]`: about 4 s of live frames (a colour sweep across the keys), then
+    /// stops. Live frames are not stored, so the keyboard returns to its own lighting after.
+    /// </summary>
+    static int LightTest(string[] args)
+    {
+        var lines = new List<string>();
+        int code = 0;
+        try
+        {
+            using var kb = KeyboardLights.Open();
+            if (kb == null) { lines.Add("lighting interface not found"); code = 2; }
+            else
+            {
+                lines.Add($"opened over the {kb.Connection}");
+                kb.EnterLive();
+                int frames = 0;
+                var sw = System.Diagnostics.Stopwatch.StartNew();
+                while (sw.ElapsedMilliseconds < 4000)
+                {
+                    double t = sw.ElapsedMilliseconds / 1000.0;
+                    var buf = new byte[KeyboardLights.LedSlots * 3];
+                    foreach (var k in LedLayout.Keys)
+                    {
+                        // A white bar sweeping left to right over a dim blue base.
+                        double d = Math.Abs((k.X + k.W / 2) - (t % 2) / 2 * LedLayout.Width);
+                        double v = Math.Max(0, 1 - d / 2.5);
+                        buf[k.Led * 3] = (byte)(255 * v);
+                        buf[k.Led * 3 + 1] = (byte)(255 * v);
+                        buf[k.Led * 3 + 2] = (byte)Math.Max(60, 255 * v);
+                    }
+                    kb.SendFrame(buf);
+                    frames++;
+                    Thread.Sleep(45);
+                }
+                lines.Add($"sent {frames} frames in {sw.ElapsedMilliseconds} ms ({frames * 1000.0 / sw.ElapsedMilliseconds:0} fps)");
+                Thread.Sleep(1500);
+                var s = kb.QueryStatus();
+                lines.Add(s == null ? "status after test: no reply" : $"status after test: OK, battery {s.Battery}");
+                if (s == null) code = 1;
+            }
+        }
+        catch (Exception ex) { lines.Add("error: " + ex.Message); code = 3; }
+        var outPath = Arg(args, "--lighttest") is { } p && !p.StartsWith("--") ? p
+            : Path.Combine(AppContext.BaseDirectory, "lighttest.txt");
+        File.WriteAllLines(outPath, lines);
+        return code;
     }
 
     static string Arg(string[] args, string name)
