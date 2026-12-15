@@ -152,8 +152,16 @@ public sealed class MainForm : Form
         Post(new { type = "init", config = _engine.Config, actions, autostart = AutoStart, device = DeviceInfo(), triggers = TriggerNames(), settingsPath = AppConfig.FilePath, layout });
     }
 
-    object DeviceInfo() => _engine.KnobDevice == null ? null
-        : new { key = _engine.KnobDevice, name = _engine.KnobDeviceName };
+    object DeviceInfo()
+    {
+        _ = _engine.Config.In; // make sure the page always gets an inputs object
+        return new
+        {
+            key = _engine.KnobDevice, name = _engine.KnobDeviceName,
+            connected = RawHid.ConnectedLinks().Select(l => l.ToString()).ToArray(),
+            last = _engine.LastLink?.ToString()
+        };
+    }
 
     object TriggerNames() => new[]
     {
@@ -203,9 +211,8 @@ public sealed class MainForm : Form
                 _engine.Config.TriggerRight = 0xAF; _engine.Config.TriggerLeft = 0xAE; _engine.Config.TriggerPress = 0xAD;
                 _engine.Config.Save(); PushConfig();
                 break;
-            case "deviceFilter":
-                _engine.Config.DeviceFilter = (bool)m["on"] && _engine.KnobDevice != null ? _engine.KnobDevice : "";
-                _engine.Config.Save(); PushConfig();
+            case "refreshDevice":
+                Post(new { type = "device", device = DeviceInfo() });
                 break;
             case "autostart":
                 try { AutoStart = (bool)m["on"]; } catch { }

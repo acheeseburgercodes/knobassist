@@ -3,14 +3,24 @@
 // ---------- knob page ----------
 function renderKnob() {
   K.triggers.forEach((t, i) => { $(`key-${i}`).textContent = t; });
-  const d = K.device;
-  $('device-name').textContent = d ? (d.name || 'Keyboard') : 'No keyboard detected yet';
-  $('device-key').textContent = d ? d.key.replace('&', ' · ') : 'Turn the knob once to detect it.';
-  const only = $('only-device');
-  only.disabled = !d;
-  only.checked = !!K.config.deviceFilter;
+  const d = K.device || {};
+  $('device-name').textContent = d.key ? (d.name || 'Keyboard') : 'No keyboard detected yet';
+  $('device-key').textContent = d.key ? d.key.replace('&', ' · ') : 'Turn the knob once to detect it.';
+  const inputs = K.config.inputs || (K.config.inputs = { cable: true, dongle: true, bluetooth: true, other: true });
+  const connected = new Set(d.connected || []);
+  for (const [id, link] of [['cable', 'Cable'], ['dongle', 'Dongle'], ['bluetooth', 'Bluetooth']]) {
+    $(`in-${id}`).checked = inputs[id] !== false;
+    const last = d.last === link ? ' · last knob turn came from here' : '';
+    $(`in-${id}-sub`).textContent = (connected.has(link) ? 'Connected now' : 'Not connected') + last;
+  }
+  $('in-other').checked = inputs.other !== false;
 }
-$('only-device').addEventListener('change', (e) => send({ type: 'deviceFilter', on: e.target.checked }));
+for (const sw of document.querySelectorAll('[data-input]')) {
+  sw.addEventListener('change', () => {
+    K.config.inputs[sw.dataset.input] = sw.checked;
+    saveNow();
+  });
+}
 $('reset-keys').addEventListener('click', () => send({ type: 'resetTriggers' }));
 
 // ---------- appearance ----------
@@ -172,8 +182,8 @@ host && host.addEventListener('message', (e) => {
       L.layout = msg.layout;
       applyConfig(msg);
       const h = decodeURIComponent(location.hash.slice(1));
-      go(h === 'knob' || h === 'general' || h === 'lights' ? { kind: h } : h === 'lights-bottom' ? { kind: 'lights' } : h === 'macro' && K.config.macros.length ? { kind: 'macro', index: 0 } : { kind: 'mode', index: K.config.activeMode }, { instant: true });
-      if (h === 'mode-bottom' || h === 'lights-bottom') $('content').scrollTop = 1e5; // used by the screenshot check
+      go(h === 'knob' || h === 'general' || h === 'lights' ? { kind: h } : h === 'lights-bottom' ? { kind: 'lights' } : h === 'knob-bottom' ? { kind: 'knob' } : h === 'macro' && K.config.macros.length ? { kind: 'macro', index: 0 } : { kind: 'mode', index: K.config.activeMode }, { instant: true });
+      if (h === 'mode-bottom' || h === 'lights-bottom' || h === 'knob-bottom') $('content').scrollTop = 1e5; // used by the screenshot check
       syncAppearance();
       K.ready = true;
       break;
@@ -189,8 +199,13 @@ host && host.addEventListener('message', (e) => {
       } else rerender();
       break;
     }
+    case 'device':
+      K.device = msg.device;
+      if (K.page.kind === 'knob') renderKnob();
+      break;
     case 'knob': {
       if (msg.deviceInfo) K.device = msg.deviceInfo;
+      if (msg.ignored && K.page.kind === 'knob') renderKnob();
       if (msg.ignored) break;
       const slotName = ['Turn right', 'Turn left', 'Press'][msg.slot];
       if (K.page.kind === 'mode') {

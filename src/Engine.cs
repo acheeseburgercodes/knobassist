@@ -58,9 +58,8 @@ public sealed class Engine : IDisposable
             Hud?.Invoke("Brightness", v);
             LevelChanged?.Invoke("brightness", v);
         });
-        // Known keyboard? Prefer the saved filter, else look for an AK820 by its HID product name.
-        if (!string.IsNullOrEmpty(cfg.DeviceFilter)) NoteKnobDevice(cfg.DeviceFilter);
-        else NoteKnobDevice(RawHid.FindByProduct("AK820"));
+        // Known keyboard? Look for an AK820 by its HID product name.
+        NoteKnobDevice(RawHid.FindByProduct("AK820"));
     }
 
     /// <summary>HUD request: (title, level 0-100 or -1 for none).</summary>
@@ -167,33 +166,39 @@ public sealed class Engine : IDisposable
         return true;
     }
 
+    /// <summary>Link of the last knob event, for the settings page (null until the knob is used).</summary>
+    public RawHid.Link? LastLink { get; private set; }
+
     async void Dispatch(Slot slot, int vk, long tick, bool injected)
     {
-        string device = null;
-        if (!string.IsNullOrEmpty(Config.DeviceFilter))
+        var inputs = Config.In;
+        RawHid.Hit hit = null;
+        if (!inputs.AllowsAll)
         {
             // Raw input for the same key can arrive just after the hook fires; wait briefly.
-            var hit = Raw.LatestSince(tick - 80);
+            hit = Raw.LatestSince(tick - 80);
             if (hit == null) { await Task.Delay(35); hit = Raw.LatestSince(tick - 80); }
-            device = hit?.DeviceKey;
-            bool fromKnob = device != null && device.Equals(Config.DeviceFilter, StringComparison.OrdinalIgnoreCase);
-            if (!fromKnob)
+            // No raw report (e.g. a key another program injected) counts as "another keyboard".
+            var link = hit?.Link ?? RawHid.Link.Other;
+            LastLink = link;
+            if (!inputs.Allows(link))
             {
-                Send.Tap(vk); // not our keyboard: give the key back to Windows untouched
-                KnobEvent?.Invoke(slot, vk, device, true, null);
+                Send.Tap(vk); // an input that's turned off: give the key back to Windows untouched
+                KnobEvent?.Invoke(slot, vk, hit?.DeviceKey, true, null);
                 return;
             }
         }
         var mode = CurrentMode();
         Run(mode.Get(slot), vk);
-        if (device == null && KnobEvent != null)
+        if (hit == null && KnobEvent != null)
         {
-            // No filter: act at once, then look up the source device for the settings window.
+            // Every input on: act at once, then look up the source for the settings window.
             await Task.Delay(40);
-            device = Raw.LatestSince(tick - 80)?.DeviceKey;
+            hit = Raw.LatestSince(tick - 80);
+            LastLink = hit?.Link ?? RawHid.Link.Other;
         }
-        if (KnobDevice == null) NoteKnobDevice(device);
-        KnobEvent?.Invoke(slot, vk, device, false, mode);
+        if (KnobDevice == null && hit?.Link is not null and not RawHid.Link.Other) NoteKnobDevice(hit.DeviceKey);
+        KnobEvent?.Invoke(slot, vk, hit?.DeviceKey, false, mode);
     }
 
     public Mode CurrentMode()

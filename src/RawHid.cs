@@ -11,7 +11,7 @@ namespace KnobAssist;
 /// </summary>
 public sealed class RawHid : NativeWindow, IDisposable
 {
-    public record Hit(string DeviceKey, long Tick);
+    public record Hit(string DeviceKey, long Tick, Link Link = Link.Other);
 
     readonly Dictionary<IntPtr, string> _names = new();
     readonly List<Hit> _recent = new();
@@ -49,7 +49,7 @@ public sealed class RawHid : NativeWindow, IDisposable
             if (GetRawInputData(hRaw, 0x10000003, buf, ref size, hdr) != size) return;
             var h = Marshal.PtrToStructure<RAWINPUTHEADER>(buf);
             if (h.hDevice == IntPtr.Zero) return; // injected input has no device
-            var hit = new Hit(DeviceKey(h.hDevice), Environment.TickCount64);
+            var hit = new Hit(DeviceKey(h.hDevice), Environment.TickCount64, LinkOf(h.hDevice));
             lock (_recent)
             {
                 _recent.Add(hit);
@@ -69,6 +69,16 @@ public sealed class RawHid : NativeWindow, IDisposable
                 if (_recent[i].Tick >= tick) return _recent[i];
         }
         return null;
+    }
+
+    readonly Dictionary<IntPtr, Link> _links = new();
+
+    public Link LinkOf(IntPtr hDevice)
+    {
+        if (_links.TryGetValue(hDevice, out var l)) return l;
+        l = Classify(DevicePath(hDevice));
+        _links[hDevice] = l;
+        return l;
     }
 
     public string DeviceKey(IntPtr hDevice)
@@ -93,10 +103,56 @@ public sealed class RawHid : NativeWindow, IDisposable
         finally { Marshal.FreeHGlobal(buf); }
     }
 
+    /// <summary>
+    /// "VID_xxxx&amp;PID_yyyy" from a device path. Understands USB paths (VID_1A2C&amp;PID_A036) and
+    /// Bluetooth ones, where the vendor ID carries a source prefix (VID&amp;021a2c_PID&amp;a036 over
+    /// Bluetooth LE, VID&amp;00021a2c_PID&amp;a036 over classic Bluetooth).
+    /// </summary>
     public static string VidPid(string path)
     {
         var m = Regex.Match(path ?? "", @"VID_([0-9A-F]{4})&PID_([0-9A-F]{4})", RegexOptions.IgnoreCase);
+        if (!m.Success)
+            m = Regex.Match(path ?? "", @"VID&(?:0*[12])?([0-9A-F]{4})_PID&([0-9A-F]{4})", RegexOptions.IgnoreCase);
         return m.Success ? $"VID_{m.Groups[1].Value.ToUpper()}&PID_{m.Groups[2].Value.ToUpper()}" : null;
+    }
+
+    public const string AjazzVid = "VID_1A2C";
+
+    /// <summary>How a key reached the PC: the AK820 over one of its links, or another keyboard.</summary>
+    public enum Link { Cable, Dongle, Bluetooth, Other }
+
+    /// <summary>Which link a device path belongs to.</summary>
+    public static Link Classify(string path)
+    {
+        var key = VidPid(path);
+        if (key == null || !key.StartsWith(AjazzVid)) return Link.Other;
+        var p = path.ToUpperInvariant();
+        // HID over GATT (BLE) is service 1812, classic Bluetooth HID is 1124.
+        if (p.Contains("00001812-") || p.Contains("00001124-") || p.Contains("BTHLE") || p.Contains("BTHENUM"))
+            return Link.Bluetooth;
+        if (key.EndsWith("PID_8FFF")) return Link.Dongle;
+        return Link.Cable;
+    }
+
+    /// <summary>Links of the AK820 that are connected right now.</summary>
+    public static HashSet<Link> ConnectedLinks()
+    {
+        var set = new HashSet<Link>();
+        try
+        {
+            uint count = 0;
+            uint sz = (uint)Marshal.SizeOf<RAWINPUTDEVICELIST>();
+            GetRawInputDeviceList(null, ref count, sz);
+            var list = new RAWINPUTDEVICELIST[count];
+            if (GetRawInputDeviceList(list, ref count, sz) == uint.MaxValue) return set;
+            foreach (var d in list)
+            {
+                var l = Classify(DevicePath(d.hDevice));
+                if (l != Link.Other) set.Add(l);
+            }
+        }
+        catch { }
+        return set;
     }
 
     /// <summary>Human-readable name for a "VID_xxxx&PID_yyyy" key, from the HID product string.</summary>

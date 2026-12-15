@@ -181,12 +181,28 @@
         <div class="row">
           <span class="row-label"><span id="device-name">No keyboard detected yet</span><span class="row-sub" id="device-key">Turn the knob once to detect it.</span></span>
         </div>
+      </div>
+
+      <h2 class="group-title" id="inputs-title">Use the knob mappings over</h2>
+      <div class="group" role="group" aria-labelledby="inputs-title">
         <div class="row">
-          <label class="row-label" for="only-device">Respond only to this keyboard</label>
-          <input type="checkbox" role="switch" class="switch" id="only-device">
+          <label class="row-label" for="in-cable"><span>USB cable</span><span class="row-sub" id="in-cable-sub"></span></label>
+          <input type="checkbox" role="switch" class="switch" id="in-cable" data-input="cable">
+        </div>
+        <div class="row">
+          <label class="row-label" for="in-dongle"><span>2.4 GHz dongle</span><span class="row-sub" id="in-dongle-sub"></span></label>
+          <input type="checkbox" role="switch" class="switch" id="in-dongle" data-input="dongle">
+        </div>
+        <div class="row">
+          <label class="row-label" for="in-bluetooth"><span>Bluetooth</span><span class="row-sub" id="in-bluetooth-sub"></span></label>
+          <input type="checkbox" role="switch" class="switch" id="in-bluetooth" data-input="bluetooth">
+        </div>
+        <div class="row">
+          <label class="row-label" for="in-other"><span>Other keyboards</span><span class="row-sub">Volume keys on your laptop or another keyboard</span></label>
+          <input type="checkbox" role="switch" class="switch" id="in-other" data-input="other">
         </div>
       </div>
-      <p class="footnote">When this is on, volume keys from other keyboards, such as your laptop's, work as usual.</p>
+      <p class="footnote">When a connection is off, the knob works as usual over it (Volume Up, Volume Down and Mute).</p>
     </section>
 
     <!-- Lights page -->

@@ -92,6 +92,32 @@ public class SoundConfig
     public int Base { get; set; } = 8;
 }
 
+/// <summary>
+/// Which inputs the knob mappings respond to. A key from a turned-off input is handed back
+/// to Windows untouched, so it does what it normally does (e.g. changes the volume).
+/// </summary>
+public class InputConfig
+{
+    /// <summary>AK820 over the USB cable.</summary>
+    public bool Cable { get; set; } = true;
+    /// <summary>AK820 over the 2.4 GHz dongle.</summary>
+    public bool Dongle { get; set; } = true;
+    /// <summary>AK820 over Bluetooth.</summary>
+    public bool Bluetooth { get; set; } = true;
+    /// <summary>Volume keys from any other keyboard, such as a laptop's own keys.</summary>
+    public bool Other { get; set; } = true;
+
+    public bool Allows(RawHid.Link link) => link switch
+    {
+        RawHid.Link.Cable => Cable,
+        RawHid.Link.Dongle => Dongle,
+        RawHid.Link.Bluetooth => Bluetooth,
+        _ => Other
+    };
+
+    public bool AllowsAll => Cable && Dongle && Bluetooth && Other;
+}
+
 public class KnobAction
 {
     public ActionType Type { get; set; }
@@ -143,8 +169,14 @@ public class AppConfig
     public int TriggerLeft { get; set; } = 0xAE;
     public int TriggerPress { get; set; } = 0xAD;
 
-    /// <summary>Device key like "VID_3554&amp;PID_F511&amp;MI_01&amp;COL03". Empty = react to the keys from any keyboard.</summary>
+    /// <summary>Legacy (1.0.x): non-empty meant "respond only to the knob's keyboard". Migrated into <see cref="Inputs"/>.</summary>
     public string DeviceFilter { get; set; } = "";
+
+    /// <summary>Which connections the knob mappings respond to (null only in a 1.0.x file, before migration).</summary>
+    public InputConfig Inputs { get; set; }
+
+    /// <summary>Never-null view of <see cref="Inputs"/>.</summary>
+    [JsonIgnore] public InputConfig In => Inputs ??= new InputConfig();
     public bool ShowOsd { get; set; } = true;
     /// <summary>"System", "Light" or "Dark".</summary>
     public string Appearance { get; set; } = "System";
@@ -168,6 +200,7 @@ public class AppConfig
 
     public static AppConfig Default() => new()
     {
+        Inputs = new InputConfig(),
         Modes =
         {
             new Mode { Name = "Volume",
@@ -214,6 +247,12 @@ public class AppConfig
                     c.Lighting.Starry ??= new();
                     c.Lighting.IndicatorKeys ??= new() { 43, 31 };
                     c.Lighting.ModeColor ??= "Off";
+                    if (c.Inputs == null)
+                    {
+                        // 1.0.x "respond only to this keyboard" becomes: every AK820 link on, other keyboards off.
+                        c.Inputs = new InputConfig { Other = string.IsNullOrEmpty(c.DeviceFilter) };
+                        c.DeviceFilter = "";
+                    }
                     return c;
                 }
             }

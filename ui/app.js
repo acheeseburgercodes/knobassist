@@ -164,7 +164,7 @@ function go(page, opts = {}) {
   if (!same && page.kind === 'mode') window.Dial.reset();
   if (page.kind === 'mode') renderMode();
   else if (page.kind === 'macro') renderMacro();
-  else if (page.kind === 'knob') renderKnob();
+  else if (page.kind === 'knob') { renderKnob(); send({ type: 'refreshDevice' }); }
   else if (page.kind === 'lights') renderLights();
   else renderGeneral();
   renderSidebar();
