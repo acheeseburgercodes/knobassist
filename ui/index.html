@@ -337,6 +337,28 @@
           <div id="mc-modes"></div>
         </div>
         <p class="footnote" id="mc-note"></p>
+
+        <h2 class="group-title" id="nk-title">Mode number key</h2>
+        <div class="group" role="group" aria-labelledby="nk-title">
+          <div class="row">
+            <label class="row-label" for="nk-on"><span>Light the mode’s number key</span><span class="row-sub" id="nk-on-sub">1 for the first mode, 2 for the second, and so on</span></label>
+            <input type="checkbox" role="switch" class="switch" id="nk-on">
+          </div>
+          <div class="row nk-more"><span class="row-label">Key effect</span>
+            <div class="segmented" role="radiogroup" aria-label="Number key effect" id="nk-effect">
+              <span class="seg-thumb" aria-hidden="true"></span>
+              <button type="button" role="radio" data-value="Solid">Solid</button>
+              <button type="button" role="radio" data-value="Breathe">Breathe</button>
+              <button type="button" role="radio" data-value="Blink">Blink</button>
+            </div>
+          </div>
+          <div class="row nk-more"><span class="row-label">Key brightness</span><div id="nk-bright"></div></div>
+          <div class="row nk-more">
+            <label class="row-label" for="nk-flash"><span>Flash it over built-in effects</span><span class="row-sub">For “Don’t change” and Effect: on a mode change, the keyboard goes dark for 1.6 s with only the number key lit, then returns to its own effect</span></label>
+            <input type="checkbox" role="switch" class="switch" id="nk-flash">
+          </div>
+        </div>
+        <p class="footnote" id="nk-note"></p>
       </div>
     </section>
 

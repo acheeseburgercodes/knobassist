@@ -73,8 +73,9 @@ internal static class Program
                 var preset = MainForm.StartPage[7..];
                 bool bottom = preset.EndsWith("-bottom");
                 if (bottom) preset = preset[..^7];
-                l.Mode = preset switch { "effect" => "Effect", "custom" or "modekeys" => "Custom", "sound" => "Sound", "starry" => "Starry", _ => "Keep" };
+                l.Mode = preset switch { "effect" => "Effect", "custom" or "modekeys" or "numberkey" => "Custom", "sound" => "Sound", "starry" => "Starry", _ => "Keep" };
                 if (preset == "modekeys") l.ModeColor = "Keys";
+                if (preset == "numberkey") { l.NumberKey.Enabled = true; l.NumberKey.Effect = "Breathe"; cfg.ActiveMode = Math.Min(1, cfg.Modes.Count - 1); }
                 if (l.Mode == "Custom" && l.Keys.Count == 0)
                     foreach (var k in LedLayout.Keys)
                         l.Keys[k.Led] = k.Label is "W" or "A" or "S" or "D" or "Space" ? "#ff3b30" : k.Row == 0 ? "#0a84ff" : "#5e5ce6";

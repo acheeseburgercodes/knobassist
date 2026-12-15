@@ -90,6 +90,29 @@ internal static class SelfTest
             "mode colour: whole-keyboard colour follows the mode");
         Check(LightEngine.StoredSignature(new LightingConfig { Mode = "Keep", ModeColor = "All" }, "#ff0000") == null,
             "mode colour: \"Don't change\" never writes to the keyboard");
+
+        // Mode number key: mode 1 -> "1" (LED 17), mode 2 -> "2" (18), mode 10 -> "0" (26), none past 10.
+        Check(NumberKeyConfig.LedFor(0) == 17 && NumberKeyConfig.LedFor(1) == 18 && NumberKeyConfig.LedFor(9) == 26
+            && NumberKeyConfig.LedFor(10) == -1, "number key: modes 1-10 map to keys 1-9 and 0");
+        var nkc = new LightingConfig { Mode = "Custom", Keys = { [17] = "#00ff00", [18] = "#00ff00" }, NumberKey = { Enabled = true } };
+        var nb = LightEngine.CustomBuffer(nkc);
+        LightEngine.NumberOverlay(nb, nkc.NumberKey, NumberKeyConfig.LedFor(1), "#ff0000", 0);
+        Check(nb[18 * 3] == 255 && nb[18 * 3 + 1] == 0 && nb[17 * 3 + 1] == 255, "number key: only the active mode's key changes colour");
+        Check(LightEngine.StoredSignature(nkc, "#ff0000", 0) != LightEngine.StoredSignature(nkc, "#ff0000", 1),
+            "number key: switching mode moves the lit key");
+        var br = new byte[KeyboardLights.LedSlots * 3];
+        LightEngine.NumberOverlay(br, new NumberKeyConfig { Enabled = true, Effect = "Breathe" }, 17, "#ffffff", 0);
+        var br2 = new byte[KeyboardLights.LedSlots * 3];
+        LightEngine.NumberOverlay(br2, new NumberKeyConfig { Enabled = true, Effect = "Breathe" }, 17, "#ffffff", 1.2);
+        Check(br[17 * 3] < 60 && br2[17 * 3] == 255, "number key: breathe goes from dim to full");
+        var bl = new byte[KeyboardLights.LedSlots * 3];
+        LightEngine.NumberOverlay(bl, new NumberKeyConfig { Enabled = true, Effect = "Blink" }, 17, "#ffffff", 0.8);
+        Check(bl[17 * 3] == 0, "number key: blink has an off phase");
+        Check(LightEngine.IsBuiltIn(new LightingConfig { Mode = "Effect" }) && !LightEngine.NumberKeyAnimates(new LightingConfig { Mode = "Effect", NumberKey = { Enabled = true, Effect = "Breathe" } }),
+            "number key: a built-in effect is never replaced by streamed frames");
+        Check(LightEngine.StoredSignature(new LightingConfig { Mode = "Effect", NumberKey = { Enabled = true } }, "#ff0000", 0)
+            == LightEngine.StoredSignature(new LightingConfig { Mode = "Effect", NumberKey = { Enabled = true } }, "#ff0000", 1),
+            "number key: a built-in effect isn't rewritten when the mode changes");
         var quiet = le.SoundFrame(new SoundConfig { Style = "Pulse", Color = "#ffffff", Base = 0 }, 0, new float[16], 0);
         var full = le.SoundFrame(new SoundConfig { Style = "Pulse", Color = "#ffffff", Base = 0 }, 1, new float[16], 0);
         Check(quiet.All(x => x == 0) && full[15 * 3] == 255, "sound frame: pulse is dark when quiet and full when loud");
@@ -153,9 +176,17 @@ internal static class SelfTest
 
         // Inputs: simulated keys have no raw device, so they count as "another keyboard".
         cfg.In.Other = false;
-        int f14 = Count(0x7D), f21 = Count(0x84);
-        Fire(0x7D);
-        Log.Add($"      debug: last link {engine.LastLink}, raw {engine.Raw.LatestSince(Environment.TickCount64 - 2000)}");
+        // A real keystroke during the check would be taken as the key's source, so retry if one happens.
+        int f14 = 0, f21 = 0, tries = 0;
+        bool clean;
+        do
+        {
+            f14 = Count(0x7D); f21 = Count(0x84);
+            long start = Environment.TickCount64 - 200;
+            Fire(0x7D);
+            clean = engine.Raw.LatestSince(start) == null;
+        } while (!clean && ++tries < 5);
+        if (!clean) Log.Add("      note: real typing during the input check; result may be unreliable");
         Check(Count(0x84) == f21, "inputs: a turned-off input isn't mapped");
         Check(Count(0x7D) == f14 + 2, "inputs: its key is handed back to Windows untouched");
         cfg.In.Other = true;

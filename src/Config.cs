@@ -58,12 +58,38 @@ public class LightingConfig
     /// <summary>LED indices of the indicator keys. Default: Del (43) and Home (31), next to the knob.</summary>
     public List<int> IndicatorKeys { get; set; } = new() { 43, 31 };
 
+    /// <summary>Light the number key of the knob mode in use (1 for the first mode, 2 for the second, …).</summary>
+    public NumberKeyConfig NumberKey { get; set; } = new();
+
     /// <summary>Default mode colours, used when a mode has no colour of its own.</summary>
     public static readonly string[] DefaultModeColors =
         { "#0a84ff", "#34c759", "#ff9f0a", "#bf5af2", "#ff375f", "#64d2ff", "#ffd60a", "#ac8e68" };
 
     public static string ColorOf(Mode m, int index) =>
         !string.IsNullOrEmpty(m?.Color) ? m.Color : DefaultModeColors[Math.Max(0, index) % DefaultModeColors.Length];
+}
+
+/// <summary>
+/// The knob mode's number key (1-9, then 0 for the tenth mode) in that mode's colour, on top of
+/// the lighting KnobAssist draws (Per key, Starry, Sound). Built-in effects run inside the
+/// keyboard and can't have one key recoloured, so there it can only flash briefly on a mode change.
+/// </summary>
+public class NumberKeyConfig
+{
+    public bool Enabled { get; set; }
+    /// <summary>"Solid", "Breathe" or "Blink".</summary>
+    public string Effect { get; set; } = "Solid";
+    /// <summary>1..5.</summary>
+    public int Brightness { get; set; } = 5;
+    /// <summary>On a mode change, flash the number key for a moment even over a built-in effect.</summary>
+    public bool FlashOverBuiltIn { get; set; }
+
+    static readonly string[] Labels = { "1", "2", "3", "4", "5", "6", "7", "8", "9", "0" };
+
+    /// <summary>LED of the number key for mode <paramref name="index"/> (0-based), or -1 past ten modes.</summary>
+    public static int LedFor(int index) =>
+        index < 0 || index >= Labels.Length ? -1
+        : LedLayout.Keys.First(k => k.Row == 1 && k.Label == Labels[index]).Led;
 }
 
 /// <summary>Starry dots in one colour, drawn by KnobAssist (the built-in starry effect has no colour setting).</summary>
@@ -247,6 +273,7 @@ public class AppConfig
                     c.Lighting.Starry ??= new();
                     c.Lighting.IndicatorKeys ??= new() { 43, 31 };
                     c.Lighting.ModeColor ??= "Off";
+                    c.Lighting.NumberKey ??= new();
                     if (c.Inputs == null)
                     {
                         // 1.0.x "respond only to this keyboard" becomes: every AK820 link on, other keyboards off.

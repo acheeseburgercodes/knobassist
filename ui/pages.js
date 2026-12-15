@@ -158,6 +158,7 @@ function applyConfig(msg) {
   l.starry = l.starry || { color: '#64d2ff', density: 3, speed: 3, base: 0 };
   l.modeColor = l.modeColor || 'Off';
   l.indicatorKeys = l.indicatorKeys || [43, 31];
+  l.numberKey = l.numberKey || { enabled: false, effect: 'Solid', brightness: 5, flashOverBuiltIn: false };
   if (msg.device !== undefined) K.device = msg.device;
   if (msg.triggers) K.triggers = msg.triggers;
 }
