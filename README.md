@@ -6,9 +6,14 @@ Map the volume knob on an **Ajazz AK820 MAX** (or any keyboard with a media knob
 
 ## Download
 
-Grab `KnobAssist-<version>-win-x64.exe` from [Releases](../../releases) and run it. It is a single self-contained file; no .NET install is needed. It uses the Microsoft Edge WebView2 Runtime for the settings window, which ships with Windows 11.
+From [Releases](../../releases), pick one:
 
-The exe is not code-signed, so Windows SmartScreen may warn the first time. Choose **More info → Run anyway**.
+- **Installer** (`KnobAssist-L-<version>-setup.exe`): installs for your account only (no admin rights) to `%LOCALAPPDATA%\Programs\KnobAssist`, adds a Start menu shortcut, and by default starts KnobAssist in the tray when you sign in. Uninstall from **Settings → Apps**; your settings are kept.
+- **Portable** (`KnobAssist-L-<version>-win-x64.exe`): a single file you run from anywhere. Turn on **Open at sign-in** in the app to start it with Windows.
+
+Both are self-contained; no .NET install is needed. The settings window uses the Microsoft Edge WebView2 Runtime, which ships with Windows 11; the installer offers the download page if it's missing.
+
+The files are not code-signed, so Windows SmartScreen may warn the first time. Choose **More info → Run anyway**.
 
 ## How it works
 
@@ -27,7 +32,7 @@ The AK820 MAX knob sends Volume Up, Volume Down and Mute. KnobAssist catches tho
   - **Effect**: the keyboard's 16 built-in effects with colour, brightness, speed and direction.
   - **Per key**: paint each key's colour on a keyboard map (click or drag; right-click turns a key off), with quick fills. Colours are saved on the keyboard.
   - **Sound**: lights react to what the PC is playing or to the microphone, as a spectrum, a pulse or ripples, with sensitivity and a quiet glow. Audio is analysed in memory and never recorded or saved.
-  - **Mode number key**: the knob mode's number key (1 for the first mode, 2 for the second…) in that mode's colour, solid, breathing or blinking. Built-in effects can't have one key recoloured, so there it can flash on a mode change instead.
+  - **Mode number key**: the knob mode's number key (1 for the first mode, 2 for the second…) in that mode's colour, solid, breathing or blinking. With a built-in effect, KnobAssist draws the effect itself with the number key on top, so the key stays lit.
   - **Don't change** (default): KnobAssist leaves the keyboard's lighting alone.
 
 ![Send-keys preview](docs/preview-keys-light.png)
@@ -43,6 +48,8 @@ Requires the .NET 10 SDK.
 dotnet build -c Release
 # Self-contained single-file exe:
 dotnet publish -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:EnableCompressionInSingleFile=true -o publish
+# Installer (needs Inno Setup 6):
+ISCC.exe /DAppVersion=1.2.1 /DEdition=-L /DSourceExe=..\publish\KnobAssist.exe installer\KnobAssist.iss
 ```
 
 ## Self-test
