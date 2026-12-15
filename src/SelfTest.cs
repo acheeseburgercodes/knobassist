@@ -101,11 +101,22 @@ internal static class SelfTest
 
         // Inputs: simulated keys have no raw device, so they count as "another keyboard".
         cfg.In.Other = false;
-        int f14 = Count(0x7D), f21 = Count(0x84);
-        Fire(0x7D);
-        Log.Add($"      debug: last link {engine.LastLink}, raw {engine.Raw.LatestSince(Environment.TickCount64 - 2000)}");
-        Check(Count(0x84) == f21, "inputs: a turned-off input isn't mapped");
-        Check(Count(0x7D) == f14 + 2, "inputs: its key is handed back to Windows untouched");
+        // A real keystroke during the check would be taken as the key's source, so retry if one happens.
+        int f14 = 0, f21 = 0, tries = 0;
+        bool clean;
+        do
+        {
+            f14 = Count(0x7D); f21 = Count(0x84);
+            long start = Environment.TickCount64 - 200;
+            Fire(0x7D);
+            clean = engine.Raw.LatestSince(start) == null;
+        } while (!clean && ++tries < 5);
+        if (!clean) Log.Add("SKIP  inputs: turned-off input check (real keys were pressed during all 5 tries; run again without typing)");
+        else
+        {
+            Check(Count(0x84) == f21, "inputs: a turned-off input isn't mapped");
+            Check(Count(0x7D) == f14 + 2, "inputs: its key is handed back to Windows untouched");
+        }
         cfg.In.Other = true;
         cfg.In.Bluetooth = false; // some links off, this one on: still mapped (after the raw-input wait)
         f21 = Count(0x84);
