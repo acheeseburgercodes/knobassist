@@ -28,6 +28,21 @@ internal static class SelfTest
         Check(KeyNames.TryParseCombo("ctrl++", out var c3) && c3.SequenceEqual(new[] { 0x11, 0xBB }), "parse ctrl++");
         Check(KeyNames.TryParseCombo("alt+f4", out var c4) && c4.SequenceEqual(new[] { 0x12, 0x73 }), "parse alt+f4");
         Check(!KeyNames.TryParseCombo("ctrl+banana", out _), "reject ctrl+banana");
+        // Connection detection from real device paths (Bluetooth LE path shape taken from this PC's AK820).
+        Check(RawHid.Classify(@"\\?\HID#VID_1A2C&PID_A036&MI_02&Col03#8&24c445be&0&0002#{4d1e55b2-f16f-11cf-88cb-001111000030}") == RawHid.Link.Cable,
+            "inputs: USB cable path detected");
+        Check(RawHid.Classify(@"\\?\HID#VID_1A2C&PID_8FFF&MI_02&Col03#9&1&0002#{4d1e55b2-f16f-11cf-88cb-001111000030}") == RawHid.Link.Dongle,
+            "inputs: 2.4 GHz dongle path detected");
+        Check(RawHid.Classify(@"\\?\HID#{00001812-0000-1000-8000-00805f9b34fb}_Dev_VID&021a2c_PID&a036_REV&0030_5bf367509191&Col03#b&2c7f4e1&0&0002#{4d1e55b2-f16f-11cf-88cb-001111000030}") == RawHid.Link.Bluetooth,
+            "inputs: Bluetooth LE path detected");
+        Check(RawHid.Classify(@"\\?\HID#{00001124-0000-1000-8000-00805f9b34fb}_VID&00021a2c_PID&a036&Col02#9&2&0001#{4d1e55b2-f16f-11cf-88cb-001111000030}") == RawHid.Link.Bluetooth,
+            "inputs: classic Bluetooth path detected");
+        Check(RawHid.Classify(@"\\?\HID#VID_048D&PID_C999&Col03#7&e5d04e2&0&0002#{4d1e55b2-f16f-11cf-88cb-001111000030}") == RawHid.Link.Other
+            && RawHid.Classify(@"\\?\HID#{00001812-0000-1000-8000-00805f9b34fb}_Dev_VID&0225a7_PID&fa6c_REV&0300_cdd68eeadef3&Col02#a&1#{4d1e55b2}") == RawHid.Link.Other,
+            "inputs: other keyboards (laptop, other Bluetooth keyboards) aren't the AK820");
+        var mig = System.Text.Json.JsonSerializer.Deserialize<AppConfig>("{\"DeviceFilter\":\"VID_1A2C&PID_A036\"}");
+        Check(mig.Inputs == null, "inputs: a 1.0.x settings file has no inputs yet (migrated on load)");
+
         var appMode = new Mode { Apps = "chrome, Code.exe ; spotify" };
         Check(appMode.MatchesApp("code") && appMode.MatchesApp("Chrome") && !appMode.MatchesApp("notepad"), "per-app matching");
 
@@ -84,13 +99,19 @@ internal static class SelfTest
         Check(knob.Count == before && Count(0x83) == 2, "paused: knob ignored");
         cfg.Paused = false;
 
-        // Device filter that matches nothing: key must be handed back, not mapped.
-        cfg.DeviceFilter = "VID_FFFF&PID_FFFF";
+        // Inputs: simulated keys have no raw device, so they count as "another keyboard".
+        cfg.In.Other = false;
         int f14 = Count(0x7D), f21 = Count(0x84);
         Fire(0x7D);
-        Check(Count(0x84) == f21, "filtered: other device's key not mapped");
-        Check(Count(0x7D) == f14 + 2, "filtered: original key passed back to Windows");
-        cfg.DeviceFilter = "";
+        Log.Add($"      debug: last link {engine.LastLink}, raw {engine.Raw.LatestSince(Environment.TickCount64 - 2000)}");
+        Check(Count(0x84) == f21, "inputs: a turned-off input isn't mapped");
+        Check(Count(0x7D) == f14 + 2, "inputs: its key is handed back to Windows untouched");
+        cfg.In.Other = true;
+        cfg.In.Bluetooth = false; // some links off, this one on: still mapped (after the raw-input wait)
+        f21 = Count(0x84);
+        Fire(0x7D);
+        Check(Count(0x84) == f21 + 1, "inputs: an allowed input is mapped while another is off");
+        cfg.In.Bluetooth = true;
 
         // Key recorder: keys are reported as combos and swallowed.
         var rec = new List<Engine.Recorded>();
