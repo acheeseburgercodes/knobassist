@@ -22,6 +22,7 @@ The AK820 MAX knob sends Volume Up, Volume Down and Mute. KnobAssist catches tho
 - **Only this keyboard**: optionally react only to the knob's keyboard, so a laptop's own volume keys keep working.
 - **Preview dial**: drag the dial to try a mode. Volume, brightness and mode changes run for real; scrolling, shortcuts, macros and commands are only shown in a mock preview window, so nothing is sent to the settings window.
 - **Appearance**: Automatic, Light or Dark.
+- **Connections**: the knob mappings work over the USB cable, the 2.4 GHz dongle and Bluetooth. Each can be turned off on the Knob page, and so can volume keys from other keyboards; a key from a turned-off connection works as usual.
 - **Lights & Sound** (USB cable or 2.4 GHz dongle; Bluetooth can't change lighting):
   - **Effect**: the keyboard's 16 built-in effects with colour, brightness, speed and direction.
   - **Per key**: paint each key's colour on a keyboard map (click or drag; right-click turns a key off), with quick fills. Colours are saved on the keyboard.
