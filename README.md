@@ -27,6 +27,7 @@ The AK820 MAX knob sends Volume Up, Volume Down and Mute. KnobAssist catches tho
   - **Effect**: the keyboard's 16 built-in effects with colour, brightness, speed and direction.
   - **Per key**: paint each key's colour on a keyboard map (click or drag; right-click turns a key off), with quick fills. Colours are saved on the keyboard.
   - **Sound**: lights react to what the PC is playing or to the microphone, as a spectrum, a pulse or ripples, with sensitivity and a quiet glow. Audio is analysed in memory and never recorded or saved.
+  - **Mode number key**: the knob mode's number key (1 for the first mode, 2 for the second…) in that mode's colour, solid, breathing or blinking. Built-in effects can't have one key recoloured, so there it can flash on a mode change instead.
   - **Don't change** (default): KnobAssist leaves the keyboard's lighting alone.
 
 ![Send-keys preview](docs/preview-keys-light.png)

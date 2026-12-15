@@ -186,9 +186,12 @@ internal static class SelfTest
             Fire(0x7D);
             clean = engine.Raw.LatestSince(start) == null;
         } while (!clean && ++tries < 5);
-        if (!clean) Log.Add("      note: real typing during the input check; result may be unreliable");
-        Check(Count(0x84) == f21, "inputs: a turned-off input isn't mapped");
-        Check(Count(0x7D) == f14 + 2, "inputs: its key is handed back to Windows untouched");
+        if (!clean) Log.Add("SKIP  inputs: turned-off input check (real keys were pressed during all 5 tries; run again without typing)");
+        else
+        {
+            Check(Count(0x84) == f21, "inputs: a turned-off input isn't mapped");
+            Check(Count(0x7D) == f14 + 2, "inputs: its key is handed back to Windows untouched");
+        }
         cfg.In.Other = true;
         cfg.In.Bluetooth = false; // some links off, this one on: still mapped (after the raw-input wait)
         f21 = Count(0x84);
