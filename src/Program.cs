@@ -73,7 +73,8 @@ internal static class Program
                 var preset = MainForm.StartPage[7..];
                 bool bottom = preset.EndsWith("-bottom");
                 if (bottom) preset = preset[..^7];
-                l.Mode = preset switch { "effect" => "Effect", "custom" or "modekeys" or "numberkey" => "Custom", "sound" => "Sound", "starry" => "Starry", _ => "Keep" };
+                l.Mode = preset switch { "effect" or "numberfx" => "Effect", "custom" or "modekeys" or "numberkey" => "Custom", "sound" => "Sound", "starry" => "Starry", _ => "Keep" };
+                if (preset == "numberfx") { l.NumberKey.Enabled = true; l.NumberKey.Effect = "Solid"; }
                 if (preset == "modekeys") l.ModeColor = "Keys";
                 if (preset == "numberkey") { l.NumberKey.Enabled = true; l.NumberKey.Effect = "Breathe"; cfg.ActiveMode = Math.Min(1, cfg.Modes.Count - 1); }
                 if (l.Mode == "Custom" && l.Keys.Count == 0)

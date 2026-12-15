@@ -70,9 +70,8 @@ public class LightingConfig
 }
 
 /// <summary>
-/// The knob mode's number key (1-9, then 0 for the tenth mode) in that mode's colour, on top of
-/// the lighting KnobAssist draws (Per key, Starry, Sound). Built-in effects run inside the
-/// keyboard and can't have one key recoloured, so there it can only flash briefly on a mode change.
+/// The knob mode's number key (1-9, then 0 for the tenth mode), always lit in that mode's colour.
+/// Over a built-in effect KnobAssist draws the effect itself so the key can stay lit on top.
 /// </summary>
 public class NumberKeyConfig
 {
@@ -81,7 +80,7 @@ public class NumberKeyConfig
     public string Effect { get; set; } = "Solid";
     /// <summary>1..5.</summary>
     public int Brightness { get; set; } = 5;
-    /// <summary>On a mode change, flash the number key for a moment even over a built-in effect.</summary>
+    /// <summary>Legacy (1.2.0): flash over built-in effects. Replaced by drawing the effect with the key always lit.</summary>
     public bool FlashOverBuiltIn { get; set; }
 
     static readonly string[] Labels = { "1", "2", "3", "4", "5", "6", "7", "8", "9", "0" };
@@ -274,6 +273,13 @@ public class AppConfig
                     c.Lighting.IndicatorKeys ??= new() { 43, 31 };
                     c.Lighting.ModeColor ??= "Off";
                     c.Lighting.NumberKey ??= new();
+                    if (c.Lighting.NumberKey.FlashOverBuiltIn)
+                    {
+                        // 1.2.0 flashed the number key over "Don't change". Keeping it lit needs a known
+                        // effect to draw, so use the effect settings already saved.
+                        if (c.Lighting.NumberKey.Enabled && c.Lighting.Mode == "Keep") c.Lighting.Mode = "Effect";
+                        c.Lighting.NumberKey.FlashOverBuiltIn = false;
+                    }
                     if (c.Inputs == null)
                     {
                         // 1.0.x "respond only to this keyboard" becomes: every AK820 link on, other keyboards off.

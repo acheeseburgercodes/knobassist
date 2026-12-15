@@ -161,11 +161,11 @@ function drawKey(led, hex, strength) {
 function drawAll(fn) {
   const c = lightCfg();
   const mc = activeModeColor();
-  const keysOverlay = c.modeColor === 'Keys' && c.mode !== 'Effect' && c.mode !== 'Keep';
+  const keysOverlay = c.modeColor === 'Keys' && c.mode !== 'Keep';
   const ind = new Set(c.indicatorKeys);
-  // Number key preview (static: animation is drawn by the keyboard itself).
+  // Number key preview (static: the keyboard shows the animation).
   const nk = c.numberKey;
-  const nLed = nk && nk.enabled && !isBuiltIn(c) ? numberLed(K.config.activeMode) : -1;
+  const nLed = nk && nk.enabled && c.mode !== 'Keep' ? numberLed(K.config.activeMode) : -1;
   for (const [led, k] of L.keyEls) {
     let [hex, s] = fn(k.key, led);
     if (keysOverlay && ind.has(led)) { hex = mc; s = 1; }
@@ -345,22 +345,25 @@ function renderNumberKey() {
   const c = lightCfg();
   const nk = c.numberKey;
   $('nk-on').checked = nk.enabled;
-  $('nk-on').onchange = (e) => { nk.enabled = e.target.checked; saveNow(); renderLights(); };
+  $('nk-on').onchange = (e) => {
+    nk.enabled = e.target.checked;
+    // KnobAssist has to know the effect to draw it with the key lit, so "Don't change" becomes Effect.
+    if (nk.enabled && c.mode === 'Keep') c.mode = 'Effect';
+    saveNow(); renderLights();
+  };
   for (const r of document.querySelectorAll('.nk-more')) r.hidden = !nk.enabled;
   segment('nk-effect', nk.effect, (v) => { nk.effect = v; save(); renderNumberKey(); redraw(); });
   mountStepper('nk-bright', 'Key brightness', nk.brightness, (v) => `${v} of 5`, 1, 5, 1, (v) => { nk.brightness = v; save(); redraw(); });
-  $('nk-flash').checked = nk.flashOverBuiltIn;
-  $('nk-flash').onchange = (e) => { nk.flashOverBuiltIn = e.target.checked; saveNow(); renderNumberKey(); };
   const i = K.config.activeMode;
   const label = i < 10 ? NUMBER_LABELS[i] : null;
   $('nk-on-sub').textContent = label
     ? `Now: ${label} in ${K.config.modes[i] ? K.config.modes[i].name : 'this mode'}’s colour. 1 for the first mode, 2 for the second, and so on.`
     : '1 for the first mode, 2 for the second, and so on (up to 10 modes).';
   let note = '';
-  if (nk.enabled && isBuiltIn(c)) {
-    note = nk.flashOverBuiltIn
-      ? 'The keyboard’s own effects run inside the keyboard, so one key can’t stay recoloured on top of them. KnobAssist flashes the number key on each mode change, then the keyboard goes back to its effect.'
-      : 'The keyboard’s own effects run inside the keyboard, so one key can’t stay recoloured on top of them. Use Per key, Starry or Sound to keep the number key lit, or turn on the flash.';
+  if (nk.enabled && c.mode === 'Keep') {
+    note = 'Pick your effect under Effect, so KnobAssist can draw it with the number key lit on top.';
+  } else if (nk.enabled && c.mode === 'Effect' && c.modeColor !== 'All') {
+    note = 'The keyboard can’t keep one key lit on top of its own effects, so KnobAssist draws the effect itself with the number key always lit. It looks close to the keyboard’s own version. If KnobAssist quits, the keyboard goes back to its own effect.';
   } else if (nk.enabled && nk.effect !== 'Solid' && c.mode === 'Custom') {
     note = 'Breathe and Blink are streamed while KnobAssist runs. If it quits, the number key stays lit, solid.';
   } else if (nk.enabled) note = 'Works over the USB cable and the 2.4 GHz dongle. The keyboard’s lighting can’t be changed over Bluetooth.';
@@ -415,7 +418,7 @@ function renderModeColor() {
   else if (c.modeColor === 'Off') note = 'Give each knob mode its own colour, shown on a few keys or the whole keyboard.';
   else if (c.mode === 'Keep') note = 'Choose Effect, Per key, Starry or Sound above first. With “Don’t change”, KnobAssist never writes to the keyboard.';
   else if (c.modeColor === 'Keys' && c.mode === 'Effect')
-    note = 'Built-in effects run inside the keyboard, so single keys can’t be recoloured on top of them. Use Per key, Starry or Sound, or show the colour on the whole keyboard.';
+    note = 'KnobAssist draws the effect itself so the indicator keys stay lit in the mode’s colour on top.';
   else if (c.modeColor === 'Keys') note = 'The indicator keys show the colour of the mode in use, including per-app modes. Del and Home sit next to the knob.';
   else note = 'The whole keyboard takes the colour of the mode in use, including per-app modes.';
   $('mc-note').textContent = note;

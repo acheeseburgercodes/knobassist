@@ -62,18 +62,24 @@ public sealed class LightEngine : IDisposable
     public static bool NumberKeyAnimates(LightingConfig cfg) =>
         cfg.NumberKey.Enabled && cfg.NumberKey.Effect != "Solid" && !IsBuiltIn(cfg);
 
-    const long FlashMs = 1600;
+    /// <summary>
+    /// A built-in effect with keys that must stay lit on top (mode number key or indicator keys):
+    /// the keyboard can't do that itself, so KnobAssist draws the effect and puts the keys on top.
+    /// </summary>
+    public static bool DrawsEffect(LightingConfig cfg) =>
+        cfg.Mode == "Effect" && cfg.ModeColor != "All" && (cfg.NumberKey.Enabled || cfg.ModeColor == "Keys");
+
+    readonly EffectRenderer _fx = new();
 
     void Run()
     {
         string appliedSig = null, pendingSig = null, soundSource = null;
-        long pendingSince = 0, last = Environment.TickCount64, flashUntil = 0;
-        int lastModeIndex = int.MinValue;
-        bool liveEntered = false, flashing = false;
+        long pendingSince = 0, last = Environment.TickCount64;
+        bool liveEntered = false;
         while (!_stop)
         {
             var cfg = _config().Lighting;
-            bool live = IsLive(cfg.Mode) || NumberKeyAnimates(cfg) || flashing;
+            bool live = IsLive(cfg.Mode) || NumberKeyAnimates(cfg) || DrawsEffect(cfg);
             _wake.WaitOne(live && _kb != null ? 45 : 250);
             if (_stop) break;
             cfg = _config().Lighting;
@@ -82,19 +88,9 @@ public sealed class LightEngine : IDisposable
             try
             {
                 var (curMode, curIndex) = _currentMode();
-                long now0 = Environment.TickCount64;
-                // A mode change while a built-in effect runs: flash the number key for a moment.
-                if (curIndex != lastModeIndex)
-                {
-                    if (lastModeIndex != int.MinValue && nk.Enabled && nk.FlashOverBuiltIn && IsBuiltIn(cfg))
-                        flashUntil = now0 + FlashMs;
-                    lastModeIndex = curIndex;
-                }
-                bool wantFlash = now0 < flashUntil && nk.Enabled && nk.FlashOverBuiltIn && IsBuiltIn(cfg);
-                live = IsLive(cfg.Mode) || NumberKeyAnimates(cfg) || wantFlash;
+                live = IsLive(cfg.Mode) || NumberKeyAnimates(cfg) || DrawsEffect(cfg);
 
-                bool needKeyboard = cfg.Mode != "Keep" || (nk.Enabled && nk.FlashOverBuiltIn);
-                if (_kb == null && needKeyboard && Environment.TickCount64 >= _nextOpenTry)
+                if (_kb == null && cfg.Mode != "Keep" && Environment.TickCount64 >= _nextOpenTry)
                 {
                     _kb = KeyboardLights.Open();
                     if (_kb == null) { Status = "Keyboard lighting not found. Connect it with the USB cable or the 2.4 GHz dongle."; _nextOpenTry = Environment.TickCount64 + 3000; }
@@ -118,31 +114,12 @@ public sealed class LightEngine : IDisposable
                 int numberLed = nk.Enabled ? NumberKeyConfig.LedFor(curIndex) : -1;
                 double t = now / 1000.0;
 
-                if (wantFlash)
-                {
-                    // Over a built-in effect: dark keyboard with only the number key lit, then hand back.
-                    if (!liveEntered) { _kb.EnterLive(); liveEntered = true; }
-                    var frame = new byte[KeyboardLights.LedSlots * 3];
-                    NumberOverlay(frame, nk, numberLed, modeColor, t);
-                    _kb.SendFrame(frame);
-                    flashing = true;
-                    continue;
-                }
-                if (flashing)
-                {
-                    flashing = false;
-                    liveEntered = false;
-                    // A built-in effect we set is re-applied; with "Don't change" the keyboard
-                    // returns to its own lighting by itself once the frames stop.
-                    appliedSig = null;
-                }
-
                 if (live)
                 {
                     if (cfg.Mode == "Custom" || cfg.Mode == "Effect")
                     {
-                        // Animated number key over stored colours: store them (with the key solid) so the
-                        // keyboard keeps the right colours if KnobAssist quits, then stream the animation.
+                        // Store the keyboard's own lighting first (the effect, or the colours with the
+                        // key solid), so it's right if KnobAssist quits, then stream the live version.
                         var storedSig = StoredSignature(cfg, modeColor, curIndex);
                         if (storedSig != appliedSig) { WriteStored(cfg, modeColor, curIndex); appliedSig = storedSig; liveEntered = false; }
                     }
@@ -152,9 +129,10 @@ public sealed class LightEngine : IDisposable
                     {
                         "Sound" => SoundFrame(cfg.ModeColor == "All" ? WithColor(cfg.Sound, modeColor) : cfg.Sound, level, bands, t),
                         "Starry" => StarryFrame(cfg.ModeColor == "All" ? WithColor(cfg.Starry, modeColor) : cfg.Starry, dt),
+                        _ when DrawsEffect(cfg) => _fx.Frame(cfg.Effect, cfg.Color, cfg.Brightness, cfg.Speed, cfg.Direction, t, dt),
                         _ => StoredBuffer(cfg, modeColor),
                     };
-                    if (cfg.Mode is "Sound" or "Starry") Overlay(frame, cfg, modeColor);
+                    if (cfg.Mode is "Sound" or "Starry" || DrawsEffect(cfg)) Overlay(frame, cfg, modeColor);
                     NumberOverlay(frame, nk, numberLed, modeColor, t);
                     _kb.SendFrame(frame);
                     continue;

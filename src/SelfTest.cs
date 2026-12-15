@@ -108,8 +108,26 @@ internal static class SelfTest
         var bl = new byte[KeyboardLights.LedSlots * 3];
         LightEngine.NumberOverlay(bl, new NumberKeyConfig { Enabled = true, Effect = "Blink" }, 17, "#ffffff", 0.8);
         Check(bl[17 * 3] == 0, "number key: blink has an off phase");
-        Check(LightEngine.IsBuiltIn(new LightingConfig { Mode = "Effect" }) && !LightEngine.NumberKeyAnimates(new LightingConfig { Mode = "Effect", NumberKey = { Enabled = true, Effect = "Breathe" } }),
-            "number key: a built-in effect is never replaced by streamed frames");
+        Check(LightEngine.DrawsEffect(new LightingConfig { Mode = "Effect", NumberKey = { Enabled = true } })
+            && !LightEngine.DrawsEffect(new LightingConfig { Mode = "Effect" })
+            && !LightEngine.DrawsEffect(new LightingConfig { Mode = "Keep", NumberKey = { Enabled = true } }),
+            "number key: a built-in effect is drawn by KnobAssist only when a key must stay lit on it");
+        // The drawn effect keeps the keyboard lit (never dark) and the number key on top.
+        var fxr = new EffectRenderer();
+        int darkFrames = 0, keyOn = 0;
+        foreach (int effectNo in new[] { 1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 12, 15, 16, 17, 18, 19 })
+            for (int i = 0; i < 40; i++)
+            {
+                var fr = fxr.Frame(effectNo, 7, 5, 3, 0, i * 0.05, 0.05f);
+                LightEngine.NumberOverlay(fr, new NumberKeyConfig { Enabled = true }, 18, "#ff0000", i * 0.05);
+                if (LedLayout.Keys.Where(k => k.Led != 18).All(k => fr[k.Led * 3] + fr[k.Led * 3 + 1] + fr[k.Led * 3 + 2] == 0)) darkFrames++;
+                if (fr[18 * 3] == 255 && fr[18 * 3 + 1] == 0 && fr[18 * 3 + 2] == 0) keyOn++;
+            }
+        Check(keyOn == 16 * 40, $"drawn effects: the number key is lit in every frame ({keyOn}/{16 * 40})");
+        Check(darkFrames <= 40, $"drawn effects: the keyboard isn't dark (all-dark frames: {darkFrames}, only starry/rain start dark)");
+        var cfgOld = System.Text.Json.JsonSerializer.Deserialize<AppConfig>(
+            "{\"Lighting\":{\"Mode\":\"Keep\",\"NumberKey\":{\"Enabled\":true,\"FlashOverBuiltIn\":true}}}");
+        Check(cfgOld.Lighting.NumberKey.FlashOverBuiltIn, "number key: 1.2.0 flash setting is read (migrated on load)");
         Check(LightEngine.StoredSignature(new LightingConfig { Mode = "Effect", NumberKey = { Enabled = true } }, "#ff0000", 0)
             == LightEngine.StoredSignature(new LightingConfig { Mode = "Effect", NumberKey = { Enabled = true } }, "#ff0000", 1),
             "number key: a built-in effect isn't rewritten when the mode changes");
