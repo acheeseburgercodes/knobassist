@@ -151,6 +151,14 @@ $('learn-cancel').addEventListener('click', () => {
 function applyConfig(msg) {
   K.config = msg.config;
   K.config.macros = K.config.macros || [];
+  const l = K.config.lighting = K.config.lighting || {};
+  l.mode = l.mode || 'Keep';
+  l.keys = l.keys || {};
+  l.sound = l.sound || { source: 'System', style: 'Spectrum', color: 'rainbow', sensitivity: 6, base: 8 };
+  l.starry = l.starry || { color: '#64d2ff', density: 3, speed: 3, base: 0 };
+  l.modeColor = l.modeColor || 'Off';
+  l.indicatorKeys = l.indicatorKeys || [43, 31];
+  l.numberKey = l.numberKey || { enabled: false, effect: 'Solid', brightness: 5 };
   if (msg.device !== undefined) K.device = msg.device;
   if (msg.triggers) K.triggers = msg.triggers;
 }
@@ -159,6 +167,7 @@ function rerender() {
   if (K.page.kind === 'mode') renderMode();
   else if (K.page.kind === 'macro') { if (K.config.macros.length) renderMacro(); else return go({ kind: 'mode', index: K.config.activeMode }, { instant: true }); }
   else if (K.page.kind === 'knob') renderKnob();
+  else if (K.page.kind === 'lights') renderLights();
   else renderGeneral();
   renderSidebar();
 }
@@ -171,10 +180,11 @@ host && host.addEventListener('message', (e) => {
       K.byId = Object.fromEntries(msg.actions.map((a) => [a.id, a]));
       K.autostart = msg.autostart;
       K.settingsPath = msg.settingsPath;
+      L.layout = msg.layout;
       applyConfig(msg);
       const h = decodeURIComponent(location.hash.slice(1));
-      go(h === 'knob' || h === 'general' ? { kind: h } : h === 'knob-bottom' ? { kind: 'knob' } : h === 'macro' && K.config.macros.length ? { kind: 'macro', index: 0 } : { kind: 'mode', index: K.config.activeMode }, { instant: true });
-      if (h === 'mode-bottom' || h === 'knob-bottom') $('content').scrollTop = 1e5; // used by the screenshot check
+      go(h === 'knob' || h === 'general' || h === 'lights' ? { kind: h } : h === 'lights-bottom' ? { kind: 'lights' } : h === 'knob-bottom' ? { kind: 'knob' } : h === 'macro' && K.config.macros.length ? { kind: 'macro', index: 0 } : { kind: 'mode', index: K.config.activeMode }, { instant: true });
+      if (h === 'mode-bottom' || h === 'lights-bottom' || h === 'knob-bottom') $('content').scrollTop = 1e5; // used by the screenshot check
       syncAppearance();
       K.ready = true;
       break;
@@ -215,6 +225,8 @@ host && host.addEventListener('message', (e) => {
       $('learn-cancel').textContent = msg.step > 2 ? 'Done' : 'Cancel';
       break;
     case 'level': if (msg.kind === 'brightness') { window.Pane.level('brightness', msg.value); window.Dial.kick(); } break;
+    case 'lightsStatus': onLightsStatus(msg); break;
+    case 'sound': onSound(msg); break;
     case 'recorded': Recorder.recorded(msg); break;
     case 'recordEnd': Recorder.ended(msg); break;
     case 'macro': onMacroState(msg); break;

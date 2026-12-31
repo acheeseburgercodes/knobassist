@@ -37,6 +37,86 @@ public class MacroDef
 
 public enum Slot { TurnRight, TurnLeft, Press }
 
+public class LightingConfig
+{
+    /// <summary>"Keep" (don't touch the keyboard), "Effect", "Starry", "Custom" or "Sound".</summary>
+    public string Mode { get; set; } = "Keep";
+    /// <summary>Built-in effect number (1..19).</summary>
+    public int Effect { get; set; } = 5;
+    public int Brightness { get; set; } = 5;
+    public int Speed { get; set; } = 3;
+    public int Direction { get; set; }
+    /// <summary>Palette index 0..7 (7 = rainbow).</summary>
+    public int Color { get; set; } = 7;
+    /// <summary>Per-key colours for Custom mode: LED index -> "#rrggbb".</summary>
+    public Dictionary<int, string> Keys { get; set; } = new();
+    public SoundConfig Sound { get; set; } = new();
+    public StarryConfig Starry { get; set; } = new();
+
+    /// <summary>Show the knob mode's colour: "Off", "Keys" (the indicator keys) or "All" (whole keyboard).</summary>
+    public string ModeColor { get; set; } = "Off";
+    /// <summary>LED indices of the indicator keys. Default: Del (43) and Home (31), next to the knob.</summary>
+    public List<int> IndicatorKeys { get; set; } = new() { 43, 31 };
+
+    /// <summary>Light the number key of the knob mode in use (1 for the first mode, 2 for the second, …).</summary>
+    public NumberKeyConfig NumberKey { get; set; } = new();
+
+    /// <summary>Default mode colours, used when a mode has no colour of its own.</summary>
+    public static readonly string[] DefaultModeColors =
+        { "#0a84ff", "#34c759", "#ff9f0a", "#bf5af2", "#ff375f", "#64d2ff", "#ffd60a", "#ac8e68" };
+
+    public static string ColorOf(Mode m, int index) =>
+        !string.IsNullOrEmpty(m?.Color) ? m.Color : DefaultModeColors[Math.Max(0, index) % DefaultModeColors.Length];
+}
+
+/// <summary>
+/// The knob mode's number key (1-9, then 0 for the tenth mode), always lit in that mode's colour.
+/// Over a built-in effect KnobAssist draws the effect itself so the key can stay lit on top.
+/// </summary>
+public class NumberKeyConfig
+{
+    public bool Enabled { get; set; }
+    /// <summary>"Solid", "Breathe" or "Blink".</summary>
+    public string Effect { get; set; } = "Solid";
+    /// <summary>1..5.</summary>
+    public int Brightness { get; set; } = 5;
+    /// <summary>Legacy (1.2.0): flash over built-in effects. Replaced by drawing the effect with the key always lit.</summary>
+    public bool FlashOverBuiltIn { get; set; }
+
+    static readonly string[] Labels = { "1", "2", "3", "4", "5", "6", "7", "8", "9", "0" };
+
+    /// <summary>LED of the number key for mode <paramref name="index"/> (0-based), or -1 past ten modes.</summary>
+    public static int LedFor(int index) =>
+        index < 0 || index >= Labels.Length ? -1
+        : LedLayout.Keys.First(k => k.Row == 1 && k.Label == Labels[index]).Led;
+}
+
+/// <summary>Starry dots in one colour, drawn by KnobAssist (the built-in starry effect has no colour setting).</summary>
+public class StarryConfig
+{
+    public string Color { get; set; } = "#64d2ff";
+    /// <summary>How many stars, 1..5.</summary>
+    public int Density { get; set; } = 3;
+    /// <summary>How fast stars twinkle, 1..5.</summary>
+    public int Speed { get; set; } = 3;
+    /// <summary>Dim background on every key, 0..40 %.</summary>
+    public int Base { get; set; } = 0;
+}
+
+public class SoundConfig
+{
+    /// <summary>"System" (what's playing) or "Microphone".</summary>
+    public string Source { get; set; } = "System";
+    /// <summary>"Spectrum", "Pulse" or "Ripple".</summary>
+    public string Style { get; set; } = "Spectrum";
+    /// <summary>"#rrggbb" colour, or "rainbow".</summary>
+    public string Color { get; set; } = "rainbow";
+    /// <summary>1..10.</summary>
+    public int Sensitivity { get; set; } = 6;
+    /// <summary>Dim glow (0..40 %) on every key when it's quiet.</summary>
+    public int Base { get; set; } = 8;
+}
+
 /// <summary>
 /// Which inputs the knob mappings respond to. A key from a turned-off input is handed back
 /// to Windows untouched, so it does what it normally does (e.g. changes the volume).
@@ -84,6 +164,8 @@ public class Mode
     public KnobAction TurnRight { get; set; } = new();
     public KnobAction TurnLeft { get; set; } = new();
     public KnobAction Press { get; set; } = new();
+    /// <summary>Key colour for this mode ("#rrggbb"); empty = a default from the mode's position.</summary>
+    public string Color { get; set; } = "";
 
     public KnobAction Get(Slot s) => s switch
     {
@@ -127,6 +209,7 @@ public class AppConfig
     public int ActiveMode { get; set; }
     public List<Mode> Modes { get; set; } = new();
     public List<MacroDef> Macros { get; set; } = new();
+    public LightingConfig Lighting { get; set; } = new();
 
     [JsonIgnore] public bool Transient;
 
@@ -183,6 +266,20 @@ public class AppConfig
                 {
                     if (c.Modes == null || c.Modes.Count == 0) c.Modes = Default().Modes;
                     c.Macros ??= new();
+                    c.Lighting ??= new();
+                    c.Lighting.Keys ??= new();
+                    c.Lighting.Sound ??= new();
+                    c.Lighting.Starry ??= new();
+                    c.Lighting.IndicatorKeys ??= new() { 43, 31 };
+                    c.Lighting.ModeColor ??= "Off";
+                    c.Lighting.NumberKey ??= new();
+                    if (c.Lighting.NumberKey.FlashOverBuiltIn)
+                    {
+                        // 1.2.0 flashed the number key over "Don't change". Keeping it lit needs a known
+                        // effect to draw, so use the effect settings already saved.
+                        if (c.Lighting.NumberKey.Enabled && c.Lighting.Mode == "Keep") c.Lighting.Mode = "Effect";
+                        c.Lighting.NumberKey.FlashOverBuiltIn = false;
+                    }
                     if (c.Inputs == null)
                     {
                         // 1.0.x "respond only to this keyboard" becomes: every AK820 link on, other keyboards off.
